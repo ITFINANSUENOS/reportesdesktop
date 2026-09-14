@@ -98,6 +98,17 @@ def main():
         root.protocol("WM_DELETE_WINDOW", _on_close)
         root.mainloop()
 
+    except KeyboardInterrupt:
+        # MOTIVO (UX): si el usuario presiona Ctrl+C desde la consola, tkinter
+        # lanza KeyboardInterrupt. No es un fallo: cerramos con un mensaje
+        # amable en vez de mostrar un traceback (que asustaba sin razón).
+        try:
+            if root is not None:
+                root.destroy()
+        except Exception:
+            pass
+        print("Aplicación cerrada por el usuario.")
+
     except Exception as exc:  # noqa: BLE001 - último recurso visible
         message = (f"Error inesperado en la aplicación:\n{exc}\n\n"
                    f"Detalle guardado en: {log_exception_to_file(None, exc) if 'log_dir' in dir() else 'la carpeta de logs'}")

@@ -70,6 +70,25 @@ class DataLoader:
             filtered_data['AC FS'] = df_fs   # Finansueños (prefijo DF)
             filtered_data['AC ARP'] = df_arp  # Arpesod (resto)
 
+            # --- Hoja OPCIONAL de Centros de Costo ---
+            # MOTIVO: permite poblar 'C. Costo' cruzando por FACTURA (ver
+            # DataProcessor._perform_merges). Es OPCIONAL: si el archivo no
+            # trae la hoja 'CENTROS COSTOS', se entrega un DataFrame vacío
+            # con las mismas columnas, así el merge posterior no revienta y
+            # 'C. Costo' queda vacía, igual que el comportamiento actual.
+            cc_sheet = self.config.centros_costos_sheet_name
+            if cc_sheet in dfs:
+                df_cc = dfs[cc_sheet][self.config.centros_costos_columns].copy()
+                df_cc.rename(columns={'C.COSTO': 'C. Costo'}, inplace=True)
+                # Misma normalización de llave que el resto de cruces
+                # ("1010.0" -> "1010"), y se descartan duplicados de FACTURA
+                # (en la práctica ya es única, pero nos defendemos igual).
+                df_cc['FACTURA'] = clean_key_series(df_cc['FACTURA'])
+                df_cc = df_cc.drop_duplicates(subset=['FACTURA'], keep='first')
+                filtered_data['CENTROS COSTOS'] = df_cc
+            else:
+                filtered_data['CENTROS COSTOS'] = pd.DataFrame(columns=['FACTURA', 'C. Costo'])
+
             return filtered_data
         except Exception as e:
             raise ValueError(f"Error al cargar datos: {e}")

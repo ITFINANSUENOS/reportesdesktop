@@ -49,6 +49,15 @@ class ConveniosConfig:
         'CEDULA': 'CEDULA_ARP', 'FACTURA': 'FACTURA_ARP', 'saldofac': 'SALDO_ARP',
     })
 
+    # --- Hoja OPCIONAL de Centros de Costo ---
+    # MOTIVO: la hoja CARTERA ya no trae centro de costo (ver arriba). Se
+    # agrega una hoja aparte 'CENTROS COSTOS' con columnas FACTURA/C.COSTO
+    # que se cruza por 'FACTURA FINAL' en el DataProcessor. Es OPCIONAL
+    # (no está en required_sheets) para no romper archivos que todavía no
+    # la traen: si falta, 'C. Costo' simplemente queda vacía, como antes.
+    centros_costos_sheet_name: str = 'CENTROS COSTOS'
+    centros_costos_columns: List[str] = field(default_factory=lambda: ['FACTURA', 'C.COSTO'])
+
     merge_config: Dict[str, Dict] = field(default_factory=lambda:{
                 'efecty': {
                     'empleados': ('Identificación', 'vincedula'),

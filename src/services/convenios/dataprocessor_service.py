@@ -84,6 +84,20 @@ class DataProcessor:
         
         df.drop_duplicates(subset=list(dfs[original_sheet_name].columns), keep='first', inplace=True)
 
+        # Cruce de Centro de Costo (hoja OPCIONAL 'CENTROS COSTOS').
+        # MOTIVO: la hoja CARTERA ya no trae centro de costo; se cruza por
+        # 'FACTURA FINAL' contra CENTROS COSTOS (FACTURA -> C. Costo). Si el
+        # archivo no trae esa hoja, dfs['CENTROS COSTOS'] llega vacía desde
+        # el DataLoader y el merge deja 'C. Costo' en NaN (mismo
+        # comportamiento que antes: columna vacía). Se hace ANTES del merge
+        # de saldos y se elimina la columna 'FACTURA' que trae este merge
+        # a propósito: si se dejara, chocaría de nombre con la 'FACTURA' que
+        # introduce el siguiente merge (saldos unificados), generando
+        # columnas fantasma FACTURA_x/FACTURA_y adicionales a las que el
+        # cleanup ya maneja.
+        df = df.merge(dfs['CENTROS COSTOS'], how='left', left_on='FACTURA FINAL', right_on='FACTURA')
+        df.drop(columns=['FACTURA'], inplace=True, errors='ignore')
+
         # Fusión de saldos unificados
         # MOTIVO DEL CAMBIO: la hoja CARTERA ya no trae 'ccosto' (centro de
         # costo); solo se unifican FACTURA + SALDO. La columna 'C. Costo' del

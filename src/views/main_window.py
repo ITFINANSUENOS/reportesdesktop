@@ -84,7 +84,9 @@ class MainWindow:
         ctk.CTkLabel(sidebar, text="Reportes Financieros",
                      text_color=THEME.sidebar_text,
                      font=(FONT_FAMILY, 14, "bold")).pack(anchor="w", padx=18, pady=(22, 2))
-        ctk.CTkLabel(sidebar, text="Departamento Financiero",
+        # MOTIVO (branding): el área dueña de la app es Cartera (no Financiera),
+        # por eso el subtítulo del sidebar dice "Departamento de Cartera".
+        ctk.CTkLabel(sidebar, text="Departamento de Cartera",
                      text_color=THEME.sidebar_text_dim,
                      font=(FONT_FAMILY, 9)).pack(anchor="w", padx=18, pady=(0, 20))
 
@@ -155,7 +157,7 @@ class MainWindow:
                                                   progress_color=THEME.accent)
         self.footer_progress.pack(side="left", padx=18)
         self.footer_progress.set(0)
-        footer = ctk.CTkLabel(row, text=f"© {datetime.date.today().year} Departamento Financiero",
+        footer = ctk.CTkLabel(row, text=f"© {datetime.date.today().year} Departamento de Cartera",
                               text_color=THEME.muted, font=(FONT_FAMILY, 9))
         footer.pack(side="right")
 
