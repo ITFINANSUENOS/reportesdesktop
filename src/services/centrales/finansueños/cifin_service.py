@@ -1,4 +1,7 @@
 import pandas as pd
+import logging
+
+logger = logging.getLogger(__name__)
 
 class FinansuenosDataProcessorService:
     def __init__(self, df, ruta_correcciones, column_mapping):
@@ -7,7 +10,7 @@ class FinansuenosDataProcessorService:
         self.map = column_mapping  # Mapa de columnas genéricas a nombres reales
 
     def run_all_transformations(self):
-        print("Servicio: Ejecutando todas las transformaciones...")
+        logger.info("Servicio: Ejecutando todas las transformaciones...")
         self._correct_data_from_excel()
         self._update_data_from_sheets()
         self._clean_and_validate_data()
@@ -15,11 +18,11 @@ class FinansuenosDataProcessorService:
         self._final_cleanup()         
         self._apply_padding_formats()
             
-        print("Servicio: Transformaciones completadas.")
+        logger.info("Servicio: Transformaciones completadas.")
         return self.df
     
     def _correct_data_from_excel(self):
-        print("  - Corrigiendo desde Excel...")
+        logger.info("  - Corrigiendo desde Excel...")
         # --- Parte A: Corregir Cédulas ---
         # Asegura que la columna de identificación en el DataFrame principal sea texto sin espacios.
         self.df['NUMERO DE IDENTIFICACION'] = self.df['NUMERO DE IDENTIFICACION'].astype(int)
@@ -72,7 +75,7 @@ class FinansuenosDataProcessorService:
         self.df[self.map['id_type']] = pd.to_numeric(self.df[self.map['id_type']], errors='coerce').astype('Int64').astype(str).str[:2].str.zfill(2)
 
     def _update_data_from_sheets(self):
-        print("  - Actualizando desde FNZ001 y R05...")
+        logger.info("  - Actualizando desde FNZ001 y R05...")
         self.df[self.map['account_number']] = self.df[self.map['account_number']].astype(str).str.replace(' ', '').str[:20].str.ljust(20)
         
         df_fnz = pd.read_excel(self.ruta_correcciones, sheet_name='FNZ001', usecols=['DSM_TP', 'DSM_NUM', 'VLR_FNZ'])
@@ -102,7 +105,7 @@ class FinansuenosDataProcessorService:
         
         
     def _clean_and_validate_data(self):
-        print("  - Limpiando y validando datos...")
+        logger.info("  - Limpiando y validando datos...")
         letter_replacements = {'Ñ':'N','Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U','Ü':'U','Ÿ':'Y','Â':'A','Ã':'A','š':'S','©':'C',
                                'ñ':'N','á':'A','é':'E','í':'I','ó':'O','ú':'U','ü':'U','ÿ':'Y','â':'A','ã':'A'}
         
@@ -130,7 +133,7 @@ class FinansuenosDataProcessorService:
         self.df[columnas_numericas] = self.df[columnas_numericas].astype(int)
         
     def _apply_final_formatting(self):
-        print("  - Aplicando formatos finales...")
+        logger.info("  - Aplicando formatos finales...")
         
         col_ciudad = self.map['city']
         self.df[col_ciudad] = self.df[col_ciudad].astype(str).str.strip().str.upper()
@@ -202,7 +205,7 @@ class FinansuenosDataProcessorService:
         Limpia CUALQUIER valor nulo o texto 'nan' restante en todas las
         columnas no numéricas justo antes de aplicar el padding.
         """
-        print("  - Realizando limpieza final de valores nulos...")
+        logger.info("  - Realizando limpieza final de valores nulos...")
         numeric_keys = ['initial_value', 'balance_due', 'available_value', 'monthly_fee', 'arrears_value', 'actual_value_paid']
         columnas_numericas = [self.map[k] for k in numeric_keys if k in self.map]
         columnas_a_limpiar = self.df.columns.drop(columnas_numericas)
@@ -215,7 +218,7 @@ class FinansuenosDataProcessorService:
         """
         Aplica los formatos de longitud fija (.ljust y .zfill) como último paso.
         """
-        print("  - Aplicando formatos de longitud y relleno finales...")
+        logger.info("  - Aplicando formatos de longitud y relleno finales...")
         
         # Primero nos aseguramos que todas las columnas a rellenar sean de texto
         # para evitar errores.

@@ -2,6 +2,9 @@ import pandas as pd
 import numpy as np
 from typing import Dict
 from src.models.convenios_model import ConveniosConfig
+import logging
+
+logger = logging.getLogger(__name__)
 
 class DataProcessor:
     """Contiene toda la lógica de negocio para procesar y transformar los datos."""
@@ -24,27 +27,27 @@ class DataProcessor:
         elif payment_type == 'ecollect':
             payment_df_name = self.ECOLLECT_SHEET_NAME
         else:
-            print(f"Tipo de pago desconocido: {payment_type}")
+            logger.info(f"Tipo de pago desconocido: {payment_type}")
             return pd.DataFrame()
         
         if payment_df_name not in dfs or dfs[payment_df_name].empty:
-            print(f"DEBUG: Hoja '{payment_df_name}' está vacía o no se encontró. No se procesará.")
+            logger.info(f"DEBUG: Hoja '{payment_df_name}' está vacía o no se encontró. No se procesará.")
             return pd.DataFrame()
 
         df = dfs[payment_df_name].copy()
         
-        print(f"\n--- Iniciando proceso para: {payment_type.upper()} ---")
-        print(f"Paso 0: Filas iniciales: {len(df)}")
+        logger.info(f"--- Iniciando proceso para: {payment_type.upper()} ---")
+        logger.info(f"Paso 0: Filas iniciales: {len(df)}")
         
         df = self._perform_merges(df, dfs, payment_type)
-        print(f"Paso 1: Filas después de TODOS los merges: {len(df)}")
+        logger.info(f"Paso 1: Filas después de TODOS los merges: {len(df)}")
 
         df = self._calculate_final_columns(df)
-        print(f"Paso 2: Filas después de calcular columnas: {len(df)}")
+        logger.info(f"Paso 2: Filas después de calcular columnas: {len(df)}")
 
         df = self._cleanup_dataframe(df)
-        print(f"Paso 3: Filas después de la limpieza final: {len(df)}")
-        print("--------------------------------------------------")
+        logger.info(f"Paso 3: Filas después de la limpieza final: {len(df)}")
+        logger.info("--------------------------------------------------")
 
         return df
 

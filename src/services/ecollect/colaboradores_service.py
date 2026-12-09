@@ -1,5 +1,8 @@
 import pandas as pd
 import re 
+import logging
+
+logger = logging.getLogger(__name__)
 
 class ColaboradoresService:
     def __init__(self, configuracion):
@@ -33,7 +36,7 @@ class ColaboradoresService:
                 columns=self.config_cartera["rename_map"]
             )
             if df_cartera_colab.empty:
-                print("Advertencia (Colaboradores): No se encontraron datos en la hoja 'CARTERA'.")
+                logger.warning("Advertencia (Colaboradores): No se encontraron datos en la hoja 'CARTERA'.")
                 return None
             
             def extraer_numero_cuota(texto: str) -> int:
@@ -56,7 +59,7 @@ class ColaboradoresService:
             return df_cartera_colab
 
         except Exception as e:
-            print(f"Error (Colaboradores) al leer o transformar 'CARTERA': {e}")
+            logger.exception(f"Error (Colaboradores) al leer o transformar 'CARTERA': {e}")
             return None
 
     def process_usuarios(self, file_path: str) -> pd.DataFrame | None:
@@ -73,9 +76,9 @@ class ColaboradoresService:
                 columns=self.config_usuarios["rename_map"]
             )
             if df_usuarios_colab.empty:
-                print("Advertencia (Colaboradores): No se encontraron datos en la hoja 'USUARIOS'.")
+                logger.warning("Advertencia (Colaboradores): No se encontraron datos en la hoja 'USUARIOS'.")
                 return None
             return df_usuarios_colab
         except Exception as e:
-            print(f"Error (Colaboradores) al leer la hoja 'USUARIOS': {e}")
+            logger.exception(f"Error (Colaboradores) al leer la hoja 'USUARIOS': {e}")
             return None

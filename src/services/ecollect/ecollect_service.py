@@ -1,5 +1,8 @@
 import pandas as pd
 from typing import List, Dict, Optional
+import logging
+
+logger = logging.getLogger(__name__)
 
 class EcollectService:
     """
@@ -28,10 +31,10 @@ class EcollectService:
             df.rename(columns=self.config.get("rename_map", {}), inplace=True)
             return df
         except FileNotFoundError:
-            print(f"Error: El archivo no fue encontrado en la ruta {file_path}")
+            logger.exception(f"Error: El archivo no fue encontrado en la ruta {file_path}")
             return None
         except Exception as e:
-            print(f"Ocurrió un error al leer el archivo: {e}")
+            logger.exception(f"Ocurrió un error al leer el archivo: {e}")
             return None
 
     def process_vencimientos(self, file_paths: List[str]) -> Optional[pd.DataFrame]:
@@ -51,7 +54,7 @@ class EcollectService:
                 all_dfs.append(df_temp)
         
         if not all_dfs:
-            print("No se pudo cargar ningún archivo correctamente.")
+            logger.error("No se pudo cargar ningún archivo correctamente.")
             return None
             
         df = pd.concat(all_dfs, ignore_index=True)
@@ -130,7 +133,7 @@ class EcollectService:
         agg_data = pd.concat([agg_data_presente, agg_data_futuro], ignore_index=True)
 
         if agg_data.empty:
-            print("No se encontraron cuotas para procesar (ni vencidas, ni actuales, ni futuras).")
+            logger.info("No se encontraron cuotas para procesar (ni vencidas, ni actuales, ni futuras).")
             return pd.DataFrame()
 
         # --- 8. Agrupar por cliente y crédito para los cálculos (El resto es igual) ---
@@ -207,7 +210,7 @@ class EcollectService:
         Orquesta la creación del archivo .txt completo y lo guarda en la ruta especificada.
         """
         if df.empty:
-            print("El DataFrame está vacío, no se generará el archivo plano.")
+            logger.info("El DataFrame está vacío, no se generará el archivo plano.")
             return False
             
         try:
@@ -220,5 +223,5 @@ class EcollectService:
                     f.write(linea + '\n')
             return True
         except Exception as e:
-            print(f"Error al generar o guardar el archivo plano: {e}")
+            logger.exception(f"Error al generar o guardar el archivo plano: {e}")
             return False

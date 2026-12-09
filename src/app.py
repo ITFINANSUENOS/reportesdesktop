@@ -1,5 +1,4 @@
 import sys
-import traceback
 import customtkinter as ctk
 from pathlib import Path
 
@@ -11,8 +10,12 @@ if not getattr(sys, "frozen", False):
         sys.path.insert(0, str(_PROJECT_ROOT))
 
 # MOTIVO (estabilidad): logging a archivo y salida estándar a prueba de
-# "--windowed" (donde sys.stdout puede ser None y cualquier print rompería).
-from src.utils.logging_setup import init_logging, log_exception_to_file
+# "--windowed" (donde sys.stdout es None). Se inicia ANTES de importar
+# controladores/servicios para que también quede registrado un error al cargarlos.
+from src.utils.logging_setup import (
+    init_logging, install_tk_exception_logger, log_exception_to_file)
+
+init_logging()
 
 # MOTIVO (concurrencia): infraestructura de hilos segura para tkinter.
 from src.utils import task_runner
@@ -26,6 +29,9 @@ from src.controllers.cifin_contoller import CifinController
 from src.views.main_window import MainWindow
 from src.controllers.novedades_controller import NovedadesAnalisisController
 from src.controllers.ecollect_controller import EcollectController
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def _attach_runner(runner, *controllers):
@@ -37,12 +43,13 @@ def _attach_runner(runner, *controllers):
 def main():
     root = None
     try:
-        # --- Logging antes de cualquier otra cosa (visible en campo) ---
-        log_dir = init_logging()
+        # --- Logging antes de cualquier otra cosa (idempotente) ---
+        init_logging()
 
         # Ventana moderna con customtkinter (solo tema claro).
         ctk.set_appearance_mode("light")
         root = ctk.CTk()
+        install_tk_exception_logger(root)
 
         # --- Infraestructura de hilos segura ---
         runner = TaskRunner(root)
@@ -107,21 +114,19 @@ def main():
                 root.destroy()
         except Exception:
             pass
-        print("Aplicación cerrada por el usuario.")
+        logger.info("Aplicación cerrada por el usuario.")
 
     except Exception as exc:  # noqa: BLE001 - último recurso visible
         message = (f"Error inesperado en la aplicación:\n{exc}\n\n"
-                   f"Detalle guardado en: {log_exception_to_file(None, exc) if 'log_dir' in dir() else 'la carpeta de logs'}")
+                   f"Detalle guardado en: {log_exception_to_file(None, exc)}")
         try:
             if root is not None:
                 from tkinter import messagebox
                 messagebox.showerror("Error de aplicación", message)
-            else:
-                print(message)
         except Exception:
-            traceback.print_exc()
+            logger.exception("No se pudo mostrar el mensaje de error")
     finally:
-        print("Aplicación finalizada")
+        logger.info("Aplicación finalizada")
 
 
 if __name__ == "__main__":

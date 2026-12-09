@@ -1,5 +1,8 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class CategorizationService:
     """
@@ -8,7 +11,7 @@ class CategorizationService:
     Aquí solo calculamos las franjas de mora, limpiamos gestores y rangos de pago.
     """
     def map_call_center_data(self, reporte_df):
-        print("📞 Estandarizando datos de Gestor y calculando Franjas...")
+        logger.info("📞 Estandarizando datos de Gestor y calculando Franjas...")
 
         # 1. Limpieza básica de Gestor
         if 'Gestor' in reporte_df.columns:
@@ -20,7 +23,7 @@ class CategorizationService:
 
         # 2. Validación de Días de Atraso
         if 'Dias_Atraso' not in reporte_df.columns:
-            print("⚠️ Columna 'Dias_Atraso' no encontrada. Se saltan los cálculos.")
+            logger.warning("⚠️ Columna 'Dias_Atraso' no encontrada. Se saltan los cálculos.")
             return reporte_df
             
         reporte_df['Dias_Atraso'] = pd.to_numeric(reporte_df['Dias_Atraso'], errors='coerce').fillna(0)
@@ -60,7 +63,7 @@ class CategorizationService:
         # CORRECCIÓN 3: Llamamos a la función de rangos aquí mismo para que se ejecute
         reporte_df = self.calculate_last_payment_range(reporte_df)
 
-        print("✅ Cálculo de franjas y categorización completado.")
+        logger.info("✅ Cálculo de franjas y categorización completado.")
         return reporte_df
     
     def calculate_last_payment_range(self, reporte_df):
@@ -79,7 +82,7 @@ class CategorizationService:
                 # Si no está, retornamos sin hacer nada (silencioso para no ensuciar log si no es crítico)
                 return reporte_df
 
-        print("📅 Calculando el rango de la fecha de último pago inicial...")
+        logger.info("📅 Calculando el rango de la fecha de último pago inicial...")
         
         # 1. Aseguramos datetime (usando .copy() para evitar warnings si es una vista)
         fechas = pd.to_datetime(reporte_df[col_fecha], errors='coerce')

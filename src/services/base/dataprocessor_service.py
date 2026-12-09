@@ -3,6 +3,9 @@ import numpy as np
 
 # ¡Importamos los nuevos servicios!
 from src.services.base.data_quality_audit_service import DataQualityAuditService
+import logging
+
+logger = logging.getLogger(__name__)
 
 class ReportProcessorService:
     """
@@ -24,26 +27,26 @@ class ReportProcessorService:
         if not start_date or not end_date:
             return reporte_df
 
-        print(f"🔍 Aplicando filtro de fecha: desde {start_date} hasta {end_date}")
+        logger.info(f"🔍 Aplicando filtro de fecha: desde {start_date} hasta {end_date}")
         df = reporte_df.copy()
         df['Fecha_Cuota_Vigente'] = pd.to_datetime(df['Fecha_Cuota_Vigente'], format='%d/%m/%Y', errors='coerce')
         start_date_dt = pd.to_datetime(start_date, format='%d/%m/%Y', errors='coerce')
         end_date_dt = pd.to_datetime(end_date, format='%d/%m/%Y', errors='coerce')
 
         if pd.isna(start_date_dt) or pd.isna(end_date_dt):
-            print("⚠️ Formato de fecha inválido. Se omite el filtro.")
+            logger.warning("⚠️ Formato de fecha inválido. Se omite el filtro.")
             return reporte_df
 
         mask = (df['Fecha_Cuota_Vigente'] >= start_date_dt) & (df['Fecha_Cuota_Vigente'] <= end_date_dt)
         filtered_df = df[mask]
-        print(f"✅ Filtro aplicado. {len(filtered_df)} registros encontrados en el rango.")
+        logger.info(f"✅ Filtro aplicado. {len(filtered_df)} registros encontrados en el rango.")
         return filtered_df
 
     def finalize_report(self, reporte_df, orden_columnas):
         """
         Realiza la auditoría, el formateo y la reestructuración final del reporte.
         """
-        print("🧹 Realizando transformaciones y limpieza final...")
+        logger.info("🧹 Realizando transformaciones y limpieza final...")
         
         # 1. Ejecutar la auditoría de calidad usando el servicio especializado
         df_a_corregir = self.quality_audit_service.run_audit(reporte_df)
@@ -55,7 +58,7 @@ class ReportProcessorService:
         reporte_df = self._clean_leader_info(reporte_df)
 
         # 3. Limpiar y reordenar columnas
-        print("🏗️ Reordenando columnas según la configuración...")
+        logger.info("🏗️ Reordenando columnas según la configuración...")
         columnas_a_eliminar = [
             'Saldo_Factura', 'Tipo_Credito', 'Numero_Credito', 'Meta_DC_Al_Dia', 
             'Meta_DC_Atraso', 'Meta_Atraso','Movil_Codeudor1','Movil_Codeudor2','Celular2',
@@ -73,7 +76,7 @@ class ReportProcessorService:
 
     # Los siguientes son métodos privados de apoyo para la finalización
     def _format_dates(self, df):
-        print("📅 Formateando fechas a solo día/mes/año...")
+        logger.info("📅 Formateando fechas a solo día/mes/año...")
         columnas_de_fecha = [
             'Fecha_Cuota_Vigente', 'Fecha_Cuota_Atraso', 'Fecha_Facturada', 
             'Fecha_Desembolso', 'Fecha_Ultima_Novedad', 'Fecha_Ultimo_Pago_Inicial'
@@ -99,12 +102,12 @@ class ReportProcessorService:
                     
                     df.loc[mask_no_anticipado, col] = fechas_convertidas
                 except Exception as e:
-                    print(f"⚠️ No se pudo formatear la columna {col}: {e}")
+                    logger.warning(f"⚠️ No se pudo formatear la columna {col}: {e}")
 
         return df
 
     def _fill_final_na(self, df):
-        print(" Aplicando valores por defecto y formato de presentación...")
+        logger.info(" Aplicando valores por defecto y formato de presentación...")
         
         columnas_vencimiento = {
             'Fecha_Cuota_Vigente': 'VIGENCIA EXPIRADA', 
@@ -144,7 +147,7 @@ class ReportProcessorService:
         return df
 
     def _format_percentages(self, df):
-        print("✨ Formateando columnas de porcentaje...")
+        logger.info("✨ Formateando columnas de porcentaje...")
         for col in ['Meta_%', 'Meta_T.R_%']:
             if col in df.columns:
                 numeric_col = pd.to_numeric(df[col].astype(str).str.replace('%', ''), errors='coerce')
@@ -153,7 +156,7 @@ class ReportProcessorService:
         return df
     
     def _clean_leader_info(self, df):
-        print("👔 Limpiando y completando la columna 'Lider_Zona' y 'Movil_Lider'")
+        logger.info("👔 Limpiando y completando la columna 'Lider_Zona' y 'Movil_Lider'")
         if 'Lider_Zona' in df.columns and 'Regional_Venta' in df.columns:
             is_numeric_mask = pd.to_numeric(df['Lider_Zona'], errors='coerce').notna()
             df.loc[is_numeric_mask, 'Lider_Zona'] = np.nan

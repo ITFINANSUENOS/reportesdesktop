@@ -1,6 +1,9 @@
 import pandas as pd
 import numpy as np 
 from src.models.base_model import ORDEN_COLUMNAS_FINAL, configuracion
+import logging
+
+logger = logging.getLogger(__name__)
 
 class UpdateBaseService:
     """
@@ -14,7 +17,7 @@ class UpdateBaseService:
         self.data_loader = report_service.data_loader
 
     def sincronizar_reporte(self, df_base_anterior, dataframes_nuevos):
-        print("🚀 Iniciando modo de actualización con enfoque híbrido...")
+        logger.info("🚀 Iniciando modo de actualización con enfoque híbrido...")
 
         # --- PASO 1: Usar R91 como el esqueleto INTOCABLE ---
         df_r91_nuevo = self.data_loader.safe_concat(dataframes_nuevos.get("R91", []))
@@ -22,7 +25,7 @@ class UpdateBaseService:
             raise ValueError("El archivo R91 es obligatorio para la actualización.")
         
         esqueleto_df = self.data_loader.create_credit_key(df_r91_nuevo)
-        print(f"\n[LOG] Esqueleto creado a partir de R91 con {len(esqueleto_df)} registros.")
+        logger.info(f"[LOG] Esqueleto creado a partir de R91 con {len(esqueleto_df)} registros.")
 
         # --- PASO 2: Consolidar y unir cada fuente de datos ---
         for tipo, config in configuracion.items():
@@ -38,7 +41,7 @@ class UpdateBaseService:
                 join_keys = ['Zona']
             elif tipo in ["ASESORES", "SC04"]:
                 # Simplificamos la omisión de casos especiales
-                print(f"   - Omitiendo '{tipo}' en la consolidación inicial (se procesará después).")
+                logger.info(f"   - Omitiendo '{tipo}' en la consolidación inicial (se procesará después).")
                 continue
             # --- FIN DE LA CORRECCIÓN ---
 
@@ -71,19 +74,19 @@ class UpdateBaseService:
             if df_consolidado.empty:
                 continue
 
-            print(f"   - Consolidando y uniendo datos de '{tipo}' usando la llave: {join_keys}...")
+            logger.info(f"   - Consolidando y uniendo datos de '{tipo}' usando la llave: {join_keys}...")
             
             esqueleto_df = pd.merge(esqueleto_df, df_consolidado, on=join_keys, how='left', suffixes=('', f'_{tipo}_dup'))
 
-        print("\n[LOG] Todas las fuentes de datos han sido unidas al esqueleto.")
+        logger.info("[LOG] Todas las fuentes de datos han sido unidas al esqueleto.")
         reporte_df = esqueleto_df.copy()
 
         # --- PASO 3: (Sin cambios) Reutilizar las funciones de transformación ---
-        print("\n[LOG] Aplicando transformaciones y cálculos finales...")
+        logger.info("[LOG] Aplicando transformaciones y cálculos finales...")
         reporte_df, negativos_finales, _ = self._aplicar_transformaciones(reporte_df, dataframes_nuevos)
         reporte_final, reporte_correcciones = self.report_service.report_processor.finalize_report(reporte_df, ORDEN_COLUMNAS_FINAL)
 
-        print(f"\n✅ Proceso de sincronización completado. Registros finales: {len(reporte_final)}")
+        logger.info(f"✅ Proceso de sincronización completado. Registros finales: {len(reporte_final)}")
         return reporte_final, negativos_finales, reporte_correcciones
     
     def _aplicar_transformaciones(self, reporte_df, dataframes_nuevos):

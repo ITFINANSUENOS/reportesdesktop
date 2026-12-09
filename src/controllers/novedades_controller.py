@@ -15,6 +15,9 @@ from src.services.novedades.nomina_services import NominaService
 from src.services.novedades.pagos_service import PagosService
 from src.services.novedades.call_centers_service import CallCenterService
 from src.models.novedad_model import configuracion
+import logging
+
+logger = logging.getLogger(__name__)
 
 class NovedadesAnalisisController:
     def __init__(self):
@@ -32,7 +35,7 @@ class NovedadesAnalisisController:
         Carga el archivo de reporte base, permitiendo que pandas detecte
         automáticamente los tipos de datos de fecha y texto.
         """
-        print("🔄 Cargando reporte base con configuración del modelo...")
+        logger.info("🔄 Cargando reporte base con configuración del modelo...")
         
         config_base = config.get("BASE_MENSUAL", {})
         mapa_de_tipos = config_base.get("dtype_map", None)
@@ -43,7 +46,7 @@ class NovedadesAnalisisController:
         
         df_base = pd.read_excel(ruta_base, dtype=mapa_de_tipos)
         
-        print("✅ Reporte base cargado exitosamente con tipos de datos correctos.")
+        logger.info("✅ Reporte base cargado exitosamente con tipos de datos correctos.")
         return df_base
 
     def _cargar_y_unir_archivos(self, file_paths, config_key):
@@ -75,7 +78,7 @@ class NovedadesAnalisisController:
             ).rename(columns=file_config["rename_map"])
 
             if config_key == "NOVEDADES":
-                print(f"🔍 Identificando empresa para el archivo: {Path(path).name}")
+                logger.info(f"🔍 Identificando empresa para el archivo: {Path(path).name}")
                 if 'arpesod' in file_ext:
                     df['Empresa'] = 'ARPESOD'
                 elif 'finansueños' in file_ext:
@@ -92,7 +95,7 @@ class NovedadesAnalisisController:
         Función definitiva que escribe y formatea la hoja de franjas manualmente
         para evitar el bug de pandas/openpyxl.
         """
-        print(f"✍️ Escribiendo y formateando la hoja '{sheet_name}' manualmente...")
+        logger.info(f"✍️ Escribiendo y formateando la hoja '{sheet_name}' manualmente...")
         
         workbook = writer.book
         worksheet = workbook.create_sheet(sheet_name)
@@ -184,7 +187,7 @@ class NovedadesAnalisisController:
                 messagebox.showwarning("Archivo Faltante", "Seleccionaste 'Calcular Nómina' pero no has cargado el archivo.")
                 return  # Detiene la ejecución si no hay archivo
 
-            print("📊 Procesando archivo de nómina...")
+            logger.info("📊 Procesando archivo de nómina...")
             nomina_service = NominaService()
             datos_nomina = nomina_service.procesar_archivo_nomina(ruta_nomina)
             
@@ -200,7 +203,7 @@ class NovedadesAnalisisController:
         try:
             # --- PASO 3: Cargar y procesar los archivos base ---
             self._report_progress(10)
-            print(f"🔄 Cargando reporte base desde: {ruta_base}")
+            logger.info(f"🔄 Cargando reporte base desde: {ruta_base}")
             df_base = self._cargar_reporte_base(ruta_base, configuracion)
             
             if df_base is None or df_base.empty:
@@ -214,7 +217,7 @@ class NovedadesAnalisisController:
             df_usuarios_unido = self._cargar_y_unir_archivos(ruta_usuarios, "USUARIOS")
             
             # --- PASO 4: Limpieza y cruce de datos ---
-            print("🧹 Estandarizando y limpiando llaves de unión en todos los archivos...")
+            logger.info("🧹 Estandarizando y limpiando llaves de unión en todos los archivos...")
 
             # Limpiar Cedula_Cliente
             if 'Cedula_Cliente' in df_base.columns:
@@ -346,7 +349,7 @@ class NovedadesAnalisisController:
             )
             if not ruta_salida: return
 
-            print("💾 Guardando datos en el archivo Excel...")
+            logger.info("💾 Guardando datos en el archivo Excel...")
             with pd.ExcelWriter(ruta_salida, engine='openpyxl') as writer:
                 df_final.to_excel(writer, sheet_name='Analisis_de_Cartera', index=False)
                 df_novedades_detallado.to_excel(writer, sheet_name='Detalle_Novedades', index=False)
@@ -364,7 +367,7 @@ class NovedadesAnalisisController:
                 if df_reporte_mensajes is not None and not df_reporte_mensajes.empty:
                     df_reporte_mensajes.to_excel(writer, sheet_name='Reporte_Mensajes', index=False)    
 
-            print("✅ Reporte final con formato guardado exitosamente.")
+            logger.info("✅ Reporte final con formato guardado exitosamente.")
             self._report_progress(100)
             messagebox.showinfo("Éxito", f"Reporte unificado guardado exitosamente en:\n{ruta_salida}")
 

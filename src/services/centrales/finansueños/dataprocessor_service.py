@@ -1,4 +1,7 @@
 import pandas as pd
+import logging
+
+logger = logging.getLogger(__name__)
 
 class FinansuenosDataProcessorService:
     """Clase responsable de todas las transformaciones de datos."""
@@ -9,17 +12,17 @@ class FinansuenosDataProcessorService:
 
     def run_all_transformations(self):
         """Ejecuta todos los pasos de limpieza y formato en orden."""
-        print("Servicio: Ejecutando todas las transformaciones...")
+        logger.info("Servicio: Ejecutando todas las transformaciones...")
         self._correct_data_from_excel()
         self._update_data_from_sheets()
         self._clean_and_validate_data()
         self._apply_final_formatting()
-        print("Servicio: Transformaciones completadas.")
+        logger.info("Servicio: Transformaciones completadas.")
         return self.df
 
     def _correct_data_from_excel(self):
         """PASO 3: Realiza correcciones desde el archivo Excel."""
-        print("  - Corrigiendo desde Excel...")
+        logger.info("  - Corrigiendo desde Excel...")
         # A. Corregir Cédulas
         df_cedulas = pd.read_excel(self.ruta_correcciones, sheet_name='Cedulas a corregir')
         mapa_cedulas = pd.Series(df_cedulas['CEDULA CORRECTA'].astype(str).str.strip().values, index=df_cedulas['CEDULA MAL'].astype(str).str.strip()).to_dict()
@@ -45,7 +48,7 @@ class FinansuenosDataProcessorService:
 
     def _update_data_from_sheets(self):
         """PASO 4: Actualiza desde FNZ001 y R05."""
-        print("  - Actualizando desde FNZ001 y R05...")
+        logger.info("  - Actualizando desde FNZ001 y R05...")
         self.df['NUMERO DE LA CUENTA U OBLIGACION'] = self.df['NUMERO DE LA CUENTA U OBLIGACION'].astype(str).str.replace(' ', '').str.zfill(18)
         
         # A. Procesando FNZ001
@@ -75,7 +78,7 @@ class FinansuenosDataProcessorService:
 
     def _clean_and_validate_data(self):
         """PASO 5: Realiza limpieza y validaciones generales."""
-        print("  - Limpiando y validando datos...")
+        logger.info("  - Limpiando y validando datos...")
         # A. Limpieza de caracteres de texto
         letter_replacements = {'Ñ':'N','Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U','Ü':'U','Ÿ':'Y','Â':'A','Ã':'A','š':'S','©':'C','ñ':'N','á':'A','é':'E','í':'I','ó':'O','ú':'U','ü':'U','ÿ':'Y','â':'A','ã':'A'}
         chars_to_remove = ['@','°','|','¬','¡','“','#','$','%','&','/','(',')','=','‘','\\','¿','+','~','´´','´','[','{','^','-','_','.',':',',',';','<','>','Æ','±']
@@ -104,7 +107,7 @@ class FinansuenosDataProcessorService:
 
     def _apply_final_formatting(self):
         """PASO 6: Aplica el formato final de texto y longitud."""
-        print("  - Aplicando formatos finales...")
+        logger.info("  - Aplicando formatos finales...")
         self.df['NOMBRE COMPLETO'] = self.df['NOMBRE COMPLETO'].astype(str).str.replace(r'\s+', ' ', regex=True).str.strip().str.upper()
         replacements_map = {'1118291452':'FANDINO LAYNE ASTRID', '1025529458':'MARTINEZ MUNOZ JOSE MANUEL', '25559122':'RAMIREZ DE CASTRO MARIA ESTELLA'}
         for id_number, new_name in replacements_map.items():

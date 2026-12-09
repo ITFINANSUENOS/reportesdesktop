@@ -1,5 +1,8 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class ReporteFranjasService:
     def generar_reporte(self, df_analisis_cartera):
@@ -7,10 +10,10 @@ class ReporteFranjasService:
         Genera un reporte de franjas consolidado por Zona y Regional,
         con una estructura de columnas detallada.
         """
-        print("🔄 Generando reporte de franjas...")
+        logger.info("🔄 Generando reporte de franjas...")
 
         # --- Paso 1: Limpieza y Aseguramiento de Tipos de Datos ---
-        print("🧹 Limpiando, estandarizando y asegurando tipos de datos...")
+        logger.info("🧹 Limpiando, estandarizando y asegurando tipos de datos...")
         df_analisis_cartera = df_analisis_cartera.copy()
         
         columnas_numericas = ['Meta_$', 'Recaudo_Meta', 'Total_Recaudo', 'Meta_T.R_$', 'Recaudo_Anticipado', 'Total_Recaudo_Sin_Anti']
@@ -24,19 +27,19 @@ class ReporteFranjasService:
                 df_analisis_cartera[col] = df_analisis_cartera[col].astype(str).str.strip().str.lower()
         
         # --- Paso 2: Filtrar solo las franjas relevantes ---
-        print("🔍 Filtrando franjas de mora para el reporte...")
+        logger.info("🔍 Filtrando franjas de mora para el reporte...")
         franjas_validas = ['1 a 30', '31 a 90', '91 a 180', '181 a 360']
         df_filtrado = df_analisis_cartera[df_analisis_cartera['Franja_Meta'].isin(franjas_validas)].copy()
 
         # --- Paso 3: Agrupar y Sumarizar por franjas ---
-        print("📊 Agrupando datos por franjas...")
+        logger.info("📊 Agrupando datos por franjas...")
         df_agrupado = df_filtrado.groupby(['Zona', 'Regional_Cobro', 'Franja_Meta']).agg({
             'Meta_$': 'sum',
             'Recaudo_Meta': 'sum'
         }).reset_index()
 
         # --- Paso 4: Pivotar la Tabla ---
-        print("🔄 Pivotando tabla...")
+        logger.info("🔄 Pivotando tabla...")
         try:
             df_pivot = df_agrupado.pivot_table(
                 index=['Zona', 'Regional_Cobro'], 
@@ -48,14 +51,14 @@ class ReporteFranjasService:
             df_pivot.columns = [f'{val}_{franja}' for val, franja in df_pivot.columns]
             df_pivot = df_pivot.reset_index()
         except Exception as e:
-            print(f"❌ Error al pivotar: {e}")
+            logger.exception(f"❌ Error al pivotar: {e}")
             df_pivot = pd.DataFrame(columns=['Zona', 'Regional_Cobro'])
             for franja in franjas_validas:
                 df_pivot[f'Meta_$_{franja}'] = 0
                 df_pivot[f'Recaudo_Meta_{franja}'] = 0
 
         # --- Paso 5: Crear la Estructura del DataFrame Final ---
-        print("🏗️ Creando estructura del reporte final...")
+        logger.info("🏗️ Creando estructura del reporte final...")
         header = [
             ('ZONA', ''), ('REGIONAL', ''),
             ('1 A 30', 'META_$'), ('1 A 30', 'Recaudo_Meta'), ('1 A 30', 'Cumplimiento_%'),
@@ -90,7 +93,7 @@ class ReporteFranjasService:
             df_franjas[(franja, 'Cumplimiento_%')] = [f"{round(x * 100, 2)}%".replace('.', ',') for x in porcentaje_decimal]
 
         # --- PASO 7: CALCULAR TOTALES POR ZONA ---
-        print("📊 Calculando y asignando totales por Zona...")
+        logger.info("📊 Calculando y asignando totales por Zona...")
         df_totales_zona = df_filtrado.groupby('Zona').agg(
             Suma_Total_Recaudo=('Total_Recaudo', 'sum'),
             Suma_Total_Recaudo_Sin_Anti=('Total_Recaudo_Sin_Anti', 'sum'),
@@ -114,7 +117,7 @@ class ReporteFranjasService:
         df_franjas = df_franjas.sort_values(by=[('ZONA', ''), ('REGIONAL', '')]).reset_index(drop=True)
 
         # --- PASO 9: FORMATEAR COLUMNAS DE MONEDA ---
-        print("💰 Aplicando formato de moneda...")
+        logger.info("💰 Aplicando formato de moneda...")
         
         # Lista de columnas que se deben formatear como moneda
         columnas_moneda = [
@@ -133,5 +136,5 @@ class ReporteFranjasService:
                 # Se aplica el formato con '$', separadores de miles con '.' y sin decimales
                 df_franjas[col] = df_franjas[col].apply(lambda x: f"$ {int(round(x, 0)):,}".replace(',', '.'))
 
-        print("✅ Reporte de franjas generado.")
+        logger.info("✅ Reporte de franjas generado.")
         return df_franjas

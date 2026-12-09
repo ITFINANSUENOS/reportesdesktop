@@ -1,6 +1,9 @@
 import pandas as pd
 from tkinter import messagebox
 from pathlib import Path
+import logging
+
+logger = logging.getLogger(__name__)
 
 class NominaService:
     def _clean_columns(self, df):
@@ -43,12 +46,12 @@ class NominaService:
         return df
 
     def procesar_archivo_nomina(self, file_path):
-        print(f"⚙️  Iniciando procesamiento del archivo de nómina: {Path(file_path).name}")
+        logger.info(f"⚙️  Iniciando procesamiento del archivo de nómina: {Path(file_path).name}")
         excel_data = {'GESTORES': {}, 'COBRADORES': {}, 'CEDULAS': None}
 
         try:
             # 1. LEER CÉDULAS PRIMERO
-            print("🆔 Leyendo hoja de Cédulas...")
+            logger.info("🆔 Leyendo hoja de Cédulas...")
             df_cedulas = pd.read_excel(file_path, sheet_name='CC COBRADORES', header=0)
             
             # Normalizar tabla de cédulas
@@ -59,7 +62,7 @@ class NominaService:
                 df_cedulas['NOMBRE'] = df_cedulas['NOMBRE'].astype(str).str.strip().str.upper()
                 df_cedulas = df_cedulas[['NOMBRE', 'CC']].drop_duplicates()
                 excel_data['CEDULAS'] = df_cedulas
-                print("✅ Tabla de CÉDULAS cargada.")
+                logger.info("✅ Tabla de CÉDULAS cargada.")
             else:
                 excel_data['CEDULAS'] = pd.DataFrame(columns=['NOMBRE', 'CC'])
 
@@ -83,7 +86,7 @@ class NominaService:
             excel_data['COBRADORES']['Anticipo']   = self._agregar_cedulas(df_ant_cobr, df_cedulas)
             excel_data['COBRADORES']['Recaudo']    = self._agregar_cedulas(df_rec_cobr, df_cedulas)
 
-            print("🎉 Procesamiento de nómina finalizado con éxito.")
+            logger.info("🎉 Procesamiento de nómina finalizado con éxito.")
             return excel_data
 
         except Exception as e:

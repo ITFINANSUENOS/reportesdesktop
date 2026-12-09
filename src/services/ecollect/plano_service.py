@@ -2,6 +2,9 @@
 import pandas as pd
 from typing import List
 import re
+import logging
+
+logger = logging.getLogger(__name__)
 
 class PlanoService:
     """
@@ -63,7 +66,7 @@ class PlanoService:
         Orquesta la creación del archivo .txt completo y lo guarda en la ruta especificada.
         """
         if df.empty:
-            print("El DataFrame está vacío, no se generará el archivo plano.")
+            logger.info("El DataFrame está vacío, no se generará el archivo plano.")
             return False
             
         try:
@@ -76,7 +79,7 @@ class PlanoService:
                     f.write(linea + '\n')
             return True
         except Exception as e:
-            print(f"Error al generar o guardar el archivo plano: {e}")
+            logger.exception(f"Error al generar o guardar el archivo plano: {e}")
             return False
         
     def _validar_y_formatear_correo(self, correo: any) -> str:
@@ -138,7 +141,7 @@ class PlanoService:
         con un formato específico.
         """
         if df.empty:
-            print("El DataFrame de usuarios está vacío, no se generará el archivo.")
+            logger.info("El DataFrame de usuarios está vacío, no se generará el archivo.")
             return False
 
         try:
@@ -166,8 +169,8 @@ class PlanoService:
             
             return True
         except KeyError as e:
-            print(f"Error de clave: La columna {e} no fue encontrada en el DataFrame de usuarios.")
+            logger.exception(f"Error de clave: La columna {e} no fue encontrada en el DataFrame de usuarios.")
             return False
         except Exception as e:
-            print(f"Error al generar o guardar el plano de usuarios: {e}")
+            logger.exception(f"Error al generar o guardar el plano de usuarios: {e}")
             return False

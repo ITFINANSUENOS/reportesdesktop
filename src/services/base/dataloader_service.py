@@ -1,5 +1,8 @@
 from pathlib import Path
 import pandas as pd
+import logging
+
+logger = logging.getLogger(__name__)
 
 class DataLoaderService:
     """Servicio encargado de cargar y preparar los dataframes iniciales"""
@@ -9,14 +12,14 @@ class DataLoaderService:
     def load_dataframes(self, file_paths):
         """Lee todos los archivos de Excel y los convierte en DataFrames según la configuración."""
         dataframes_por_tipo = {key: [] for key in self.config.keys()}
-        print("--- 🔄 Iniciando lectura de archivos ---")
+        logger.info("--- 🔄 Iniciando lectura de archivos ---")
         for ruta_archivo in file_paths:
             try:
                 nombre_archivo = Path(ruta_archivo).name
                 tipo_archivo_actual = self._get_file_type(nombre_archivo)
                 
                 if not tipo_archivo_actual:
-                    print(f"⚠️  Archivo '{nombre_archivo}' omitido.")
+                    logger.warning(f"⚠️  Archivo '{nombre_archivo}' omitido.")
                     continue
 
                 config_actual = self.config[tipo_archivo_actual]
@@ -56,9 +59,9 @@ class DataLoaderService:
                     df_renombrado = df_filtrado.rename(columns=config_actual["rename_map"])
                     dataframes_por_tipo[tipo_archivo_actual].append(df_renombrado)
                 
-                print(f"✅ Archivo '{nombre_archivo}' procesado como tipo '{tipo_archivo_actual}'.")
+                logger.info(f"✅ Archivo '{nombre_archivo}' procesado como tipo '{tipo_archivo_actual}'.")
             except Exception as e:
-                print(f"❌ Error procesando el archivo '{ruta_archivo}': {e}")
+                logger.exception(f"❌ Error procesando el archivo '{ruta_archivo}': {e}")
         
         return dataframes_por_tipo
 

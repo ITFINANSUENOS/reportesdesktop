@@ -1,4 +1,7 @@
 import pandas as pd
+import logging
+
+logger = logging.getLogger(__name__)
 
 class CifinModel:
     def __init__(self):
@@ -31,30 +34,31 @@ class CifinModel:
 
     def load_plano_file(self, file_path):
         try:
-            print("Modelo: Cargando archivo plano como texto...")
+            logger.info("Modelo: Cargando archivo plano como texto...")
             self.df = pd.read_fwf(
                 file_path, colspecs=self.colspecs, names=self.names, dtype=str,
                 encoding='cp1252', skiprows=1, skipfooter=1, engine='python'
             )
             self.df.replace(['nan', 'NaN'], '', inplace=True)
             self.df.rename(columns={'Nº_identificacion': 'NUMERO DE IDENTIFICACION'}, inplace=True)
-            print(f"Modelo: Archivo plano cargado exitosamente.", self.df.head())
+            logger.info("Modelo: Archivo plano cargado exitosamente.")
+            logger.debug("Primeras filas del archivo plano:\n%s", self.df.head())
             
             return self.df
         except Exception as e:
-            print(f"❌ ERROR al cargar el archivo: {e}")
+            logger.exception(f"❌ ERROR al cargar el archivo: {e}")
             return None
 
     def guardar_en_excel(self, output_path):
         if self.df is not None and not self.df.empty:
             try:
-                print(f"Modelo: Guardando archivo en {output_path}...")
+                logger.info(f"Modelo: Guardando archivo en {output_path}...")
                 self.df.to_excel(output_path, index=False)
-                print(f"✅ ¡Éxito! Archivo guardado correctamente.")
+                logger.info(f"✅ ¡Éxito! Archivo guardado correctamente.")
                 return True
             except Exception as e:
-                print(f"❌ ERROR al guardar el archivo de Excel: {e}")
+                logger.exception(f"❌ ERROR al guardar el archivo de Excel: {e}")
                 return False
         else:
-            print("⚠️ Advertencia: No hay datos para guardar.")
+            logger.warning("⚠️ Advertencia: No hay datos para guardar.")
             return False

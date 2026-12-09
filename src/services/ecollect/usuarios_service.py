@@ -3,6 +3,9 @@ from Levenshtein import distance
 import re
 from typing import Dict, Optional, List
 import unicodedata
+import logging
+
+logger = logging.getLogger(__name__)
 
 class UsuariosService:
     """
@@ -73,7 +76,7 @@ class UsuariosService:
             df.rename(columns=config_part.get("rename_map", {}), inplace=True)
             return df
         except Exception as e:
-            print(f"Ocurrió un error al leer el archivo ({config_key}): {e}")
+            logger.exception(f"Ocurrió un error al leer el archivo ({config_key}): {e}")
             return None
 
     def crear_dataframe_usuarios(self, vencimientos_paths: List[str], consulta_path: str) -> Optional[pd.DataFrame]:

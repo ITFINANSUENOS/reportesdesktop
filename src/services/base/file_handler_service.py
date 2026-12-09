@@ -1,5 +1,8 @@
 import pandas as pd
 from typing import Dict, Optional
+import logging
+
+logger = logging.getLogger(__name__)
 
 class FileHandlerService:
     """
@@ -13,10 +16,10 @@ class FileHandlerService:
         Maneja posibles errores durante la lectura.
         """
         try:
-            print(f"📖 Leyendo archivo base desde: {file_path}")
+            logger.info(f"📖 Leyendo archivo base desde: {file_path}")
             return pd.read_excel(file_path, dtype=str)
         except Exception as e:
-            print(f"Error al leer el archivo Excel base: {e}")
+            logger.error(f"Error al leer el archivo Excel base: {e}")
             raise ValueError(f"No se pudo leer el archivo Excel base: {e}")
 
     def _apply_styles(self, val: str) -> str:
@@ -31,25 +34,25 @@ class FileHandlerService:
         """
         Guarda múltiples DataFrames en un único archivo Excel, cada uno en una hoja.
         """
-        print(f"💾 Guardando reporte en {output_path}...")
+        logger.info(f"💾 Guardando reporte en {output_path}...")
         try:
             with pd.ExcelWriter(output_path, engine='openpyxl') as writer:
                 # Guardar el reporte principal
                 main_report = reports.get('reporte_final')
                 if main_report is not None and not main_report.empty:
                     main_report.to_excel(writer, sheet_name='Reporte Consolidado', index=False)
-                    print("  - Hoja 'Reporte Consolidado' guardada.")
+                    logger.info("  - Hoja 'Reporte Consolidado' guardada.")
 
                 # Guardar créditos negativos si existen
                 negative_report = reports.get('reporte_negativos')
                 if negative_report is not None and not negative_report.empty:
                     negative_report.to_excel(writer, sheet_name='Creditos_Negativos', index=False)
-                    print("  - Hoja 'Creditos_Negativos' añadida.")
+                    logger.info("  - Hoja 'Creditos_Negativos' añadida.")
 
                 # Guardar registros para corregir con estilos si existen
                 corrections_report = reports.get('reporte_correcciones')
                 if corrections_report is not None and not corrections_report.empty:
-                    print("  - 🎨 Aplicando estilos a la hoja de correcciones...")
+                    logger.info("  - 🎨 Aplicando estilos a la hoja de correcciones...")
                     
                     # --- CORRECCIÓN DE COMPATIBILIDAD PANDAS ---
                     styler = corrections_report.style
@@ -61,10 +64,9 @@ class FileHandlerService:
                          styled_df = styler.applymap(self._apply_styles)
                     
                     styled_df.to_excel(writer, sheet_name='Registros_Para_Corregir', index=False)
-                    print("  - ✅ Hoja 'Registros_Para_Corregir' añadida con colores.")
+                    logger.info("  - ✅ Hoja 'Registros_Para_Corregir' añadida con colores.")
         except Exception as e:
-            print(f"Error al guardar el archivo Excel: {e}")
-            # Importante: Imprimimos el tipo de error para debug
-            import traceback
-            traceback.print_exc()
+            # El traceback completo lo registra el TaskRunner al recibir el
+            # IOError (incluye la excepción original como contexto).
+            logger.error(f"Error al guardar el archivo Excel: {e}")
             raise IOError(f"No se pudo guardar el archivo Excel: {e}")

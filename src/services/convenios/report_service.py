@@ -6,6 +6,9 @@ from pathlib import Path
 # encabezado congelado, colores, anchos, fuentes y fechas reales dd/mm/yyyy).
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+import logging
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # ReportWriter - Convenios
@@ -205,7 +208,7 @@ class ReportWriter:
         finally:
             if os.path.exists(temp_path):
                 os.remove(temp_path)
-        print(f"Reporte con estilos guardado correctamente (formato plantilla): {final_path.resolve()}")
+        logger.info(f"Reporte con estilos guardado correctamente (formato plantilla): {final_path.resolve()}")
 
     # ------------------------------------------------------------- internos
     def _write_sheet(self, workbook, sheet_name: str, df: pd.DataFrame):

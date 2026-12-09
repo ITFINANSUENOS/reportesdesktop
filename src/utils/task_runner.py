@@ -15,8 +15,11 @@
 #   4. Deshabilitación automática de los botones de acción mientras el proceso
 #      de su clave corre (evita que el usuario genere varios reportes a la vez).
 import functools
+import logging
 import queue
 import threading
+
+logger = logging.getLogger(__name__)
 
 # Referencia al runner por defecto (la asigna la app al arrancar).
 _DEFAULT_RUNNER = None
@@ -238,6 +241,9 @@ class TaskRunner:
                 result = fn()
                 self._queue.put(("_done", key, result))
             except BaseException as exc:  # noqa: BLE001 - se entrega al main
+                # Se deja el traceback completo en el log antes de entregar
+                # el error al hilo principal (que solo muestra el mensaje).
+                logger.exception("Falló el proceso '%s'", key)
                 self._queue.put(("_error", key, exc))
             finally:
                 self._threads.discard(threading.current_thread())
@@ -325,5 +331,4 @@ class TaskRunner:
                 if on_error:
                     on_error(value)
         except Exception:  # noqa: BLE001 - nunca romper el pump
-            import traceback
-            traceback.print_exc()
+            logger.exception("Error despachando un mensaje en el hilo principal")

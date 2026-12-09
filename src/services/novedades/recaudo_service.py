@@ -1,11 +1,14 @@
 import pandas as pd
+import logging
+
+logger = logging.getLogger(__name__)
 
 class RecaudoR91Service:
     def procesar_recaudos(self, df_r91):
         """
         Calcula las columnas de Recaudo_Meta y Total_Recaudo.
         """
-        print("🔄 Calculando recaudos desde R91...")
+        logger.info("🔄 Calculando recaudos desde R91...")
         
         # 1. Crear la llave 'Credito'
         df_r91['Credito'] = df_r91['Tipo_Credito'].astype(str) + '-' + df_r91['Numero_Credito'].astype(str)
@@ -31,5 +34,5 @@ class RecaudoR91Service:
         
         df_resultado = df_resultado.drop_duplicates(subset=['Credito'], keep='last')
         
-        print("✅ Cálculo de recaudos completado.")
+        logger.info("✅ Cálculo de recaudos completado.")
         return df_resultado

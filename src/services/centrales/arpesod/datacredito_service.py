@@ -1,6 +1,9 @@
 import pandas as pd
 import re
 from rapidfuzz.distance import Levenshtein
+import logging
+
+logger = logging.getLogger(__name__)
 class ArpesodDataProcessorService:
     """
     Servicio para procesar y transformar datos de Arpesod.
@@ -14,7 +17,7 @@ class ArpesodDataProcessorService:
     # --- MÉTODOS AUXILIARES ---
     def _log(self, mensaje):
         """Ayuda a imprimir mensajes bonitos en la consola."""
-        print(f"[ARPESOD SERVICE] {mensaje}")
+        logger.info(f"[ARPESOD SERVICE] {mensaje}")
 
     def _tiene_diversidad(self, texto: str, umbral: int = 3) -> bool:
         if not isinstance(texto, str): return False
@@ -39,10 +42,10 @@ class ArpesodDataProcessorService:
 
     # --- ORQUESTADOR ---
     def run_all_transformations(self):
-        print("\n" + "="*60)
+        logger.info("" + "="*60)
         self._log("INICIANDO PROCESO DE TRANSFORMACIÓN")
         self._log(f"Registros iniciales: {len(self.df)}")
-        print("="*60)
+        logger.info("="*60)
         
         self._correct_data_from_excel()     # Paso 1
         self._update_data_from_sheets()     # Paso 2
@@ -53,15 +56,15 @@ class ArpesodDataProcessorService:
         self._apply_padding_formats()       # Paso 7
         self._save_final_state_to_excel()   # Paso 8
         
-        print("="*60)
+        logger.info("="*60)
         self._log("TRANSFORMACIONES COMPLETADAS EXITOSAMENTE")
         self._log(f"Registros finales: {len(self.df)}")
-        print("="*60 + "\n")
+        logger.info("="*60 + "\n")
         return self.df
     
     # --- PASO 1: FILTRADO Y GESTIÓN R91 ---
     def _correct_data_from_excel(self):
-        print("\n>>> PASO 1: Gestión R91 y Filtrado de Exclusiones")
+        logger.info(">>> PASO 1: Gestión R91 y Filtrado de Exclusiones")
         try:
             df_R91 = pd.read_excel(self.ruta_correcciones, sheet_name='R91', usecols=['MCDZONA', 'MCDVINCULA', 'VINNOMBRE'], dtype=str)
             df_cedulas_existentes = pd.read_excel(self.ruta_correcciones, sheet_name='CEDULAS_NO_REPORTAR', dtype=str)
@@ -106,7 +109,7 @@ class ArpesodDataProcessorService:
 
     # --- PASO 2: CRUCE DE SALDOS ---
     def _update_data_from_sheets(self):
-        print("\n>>> PASO 2: Cruce con SALDOS_INICIALES")
+        logger.info(">>> PASO 2: Cruce con SALDOS_INICIALES")
         COL_KEY_EXCEL = 'NUMERO DE LA CUENTA U OBLIGACION'
         COL_VAL_EXCEL = 'VALOR INICIAL'
         col_key_df = self.map['account_number']
@@ -156,7 +159,7 @@ class ArpesodDataProcessorService:
 
     # --- PASO 3: LIMPIEZA ---
     def _clean_and_validate_data(self):
-        print("\n>>> PASO 3: Limpieza y Validación General")
+        logger.info(">>> PASO 3: Limpieza y Validación General")
         
         # A. LIMPIEZA DE CARACTERES (TEXTO)
         letter_replacements = {'Ñ':'N','Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U'}
@@ -244,7 +247,7 @@ class ArpesodDataProcessorService:
 
     # --- PASO 4: CORRECCIONES MANUALES ---
     def _apply_specific_corrections(self):
-        print("\n>>> PASO 4: Correcciones Manuales (Hardcoded)")
+        logger.info(">>> PASO 4: Correcciones Manuales (Hardcoded)")
         col_id = self.map['id_number']
         correcciones = {
             '1112221022': {
@@ -280,7 +283,7 @@ class ArpesodDataProcessorService:
 
     # --- PASO 5: FORMATO FINAL ---
     def _apply_final_formatting(self):
-        print("\n>>> PASO 5: Reglas de Negocio Finales")
+        logger.info(">>> PASO 5: Reglas de Negocio Finales")
         
         for col, default in [(self.map.get('city'), 'POPAYAN'), (self.map.get('department'), 'CAUCA')]:
             if col in self.df.columns:
@@ -330,7 +333,7 @@ class ArpesodDataProcessorService:
             self.df[col] = self.df[col].astype(str).str.strip().replace(r'(?i)^nan$', '', regex=True).fillna('')
 
     def _apply_padding_formats(self):
-        print("\n>>> PASO 7: Aplicando Longitudes Fijas (Padding)")
+        logger.info(">>> PASO 7: Aplicando Longitudes Fijas (Padding)")
         
         # 1. FORZAR VALORES A '0' (Regla de Negocio Estricta)
         # Esto sobrescribe cualquier dato que venga del archivo plano original.
@@ -394,7 +397,7 @@ class ArpesodDataProcessorService:
 
 
     def _save_final_state_to_excel(self):
-        print("\n>>> PASO 8: Actualizando Base de Datos (Excel)")
+        logger.info(">>> PASO 8: Actualizando Base de Datos (Excel)")
         try:
             c_cta = self.map['account_number']
             c_val = self.map['initial_value']

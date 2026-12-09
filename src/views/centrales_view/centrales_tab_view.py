@@ -6,6 +6,9 @@ from tkinter import filedialog, messagebox
 from src.views.widgets import add_scroll_area, card, file_field, action_button
 from src.views.config_view.theme import THEME
 from src.utils.task_runner import main_thread, register_action_button
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # 1. CLASE BASE (DISEÑO Y FUNCIONES COMUNES)
@@ -67,7 +70,7 @@ class BaseCentralesView(ctk.CTkFrame):
     @main_thread
     def update_status(self, message):
         """El controlador llama a esto para mostrar progreso."""
-        print(f"[VISTA {self.empresa_name.upper()}]: {message}")
+        logger.info(f"[VISTA {self.empresa_name.upper()}]: {message}")
         self.status_label.configure(text=message)
 
     def report_progress(self, percent):

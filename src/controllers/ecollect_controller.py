@@ -11,6 +11,9 @@ from src.services.ecollect.plano_service import PlanoService
 from src.services.ecollect.usuarios_service import UsuariosService
 from src.services.ecollect.colaboradores_service import ColaboradoresService 
 from src.models.ecollect_model import configuracion
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Definimos las constantes de nuestro archivo .txt de usuarios aquí
 # Formato: "CEDULA,01, CORREO,,NOMBRE CLIENTE,,CORREO..."
@@ -244,7 +247,7 @@ class EcollectController:
             error_msg = f"Error (Clientes) durante el procesamiento: {e}"
             self._report_progress(0)
             self.view.main_window.update_status(error_msg)
-            print(f"Error detallado (Clientes): {e}")
+            logger.exception(f"Error detallado (Clientes): {e}")
 
     @threaded("ecollect_colaboradores")
     def iniciar_proceso_colaboradores(self):
@@ -318,4 +321,4 @@ class EcollectController:
             error_msg = f"Error (Colaboradores) durante el procesamiento: {e}"
             self._report_progress(0)
             self.view.main_window.update_status(error_msg)
-            print(f"Error detallado (Colaboradores): {e}")
+            logger.exception(f"Error detallado (Colaboradores): {e}")

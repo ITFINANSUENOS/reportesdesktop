@@ -1,5 +1,8 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class DataQualityAuditService:
     """
@@ -10,7 +13,7 @@ class DataQualityAuditService:
         """
         Crea un reporte de auditoría de calidad de datos.
         """
-        print("🔍 Generando reporte de auditoría de calidad de datos...")
+        logger.info("🔍 Generando reporte de auditoría de calidad de datos...")
         
         df_auditoria = df.drop_duplicates(subset=['Credito']).copy()
         
@@ -60,6 +63,6 @@ class DataQualityAuditService:
         df_a_corregir = df_auditoria.loc[mascara_final, columnas_a_mostrar]
         
         if not df_a_corregir.empty:
-            print(f"   - ✅ Se encontraron {len(df_a_corregir)} créditos únicos con problemas de calidad para revisar.")
+            logger.info(f"   - ✅ Se encontraron {len(df_a_corregir)} créditos únicos con problemas de calidad para revisar.")
         
         return df_a_corregir

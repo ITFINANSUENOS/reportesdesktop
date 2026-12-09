@@ -1,5 +1,8 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class PagosService:
 
@@ -34,7 +37,7 @@ class PagosService:
         return 0
 
     def generar_reporte_pagos(self, df_analisis_cartera, datos_nomina):
-        print("🔄 Generando reporte de pagos completo...")
+        logger.info("🔄 Generando reporte de pagos completo...")
         
         # --- Limpieza y preparación ---
         df_analisis_cartera = df_analisis_cartera.copy()
@@ -78,7 +81,7 @@ class PagosService:
         df_pivot_gestores.reset_index(inplace=True)
 
         # --- Estructura del Reporte ---
-        print("🏗️ Creando estructura del reporte final...")
+        logger.info("🏗️ Creando estructura del reporte final...")
         header = [
             ('ZONA', ''), ('REGIONAL', ''), ('NOMBRE', ''), ('CC', ''), 
             ('1 A 30', 'META_$'), ('1 A 30', 'Recaudo_Meta'), ('1 A 30', 'Cumplimiento_%'), ('1 A 30', 'Comision'),
@@ -104,7 +107,7 @@ class PagosService:
         df_final.drop(columns=['NOMBRE_COBRADOR', 'NOMBRE_GESTOR'], inplace=True)
 
         # --- CRUCE DE CÉDULAS ---
-        print("🆔 Asignando cédulas al reporte final...")
+        logger.info("🆔 Asignando cédulas al reporte final...")
         if datos_nomina and 'CEDULAS' in datos_nomina and not datos_nomina['CEDULAS'].empty:
             df_cedulas = datos_nomina['CEDULAS']
             df_final['NOMBRE_JOIN'] = df_final['NOMBRE'].astype(str).str.strip().str.upper()
@@ -151,7 +154,7 @@ class PagosService:
         df_reporte[('TOTALES', 'Cumplimiento_TR%')] = [f"{format(x * 100, '.2f')}%".replace('.', ',') for x in porcentaje_tr]
 
         # Cálculos de comisiones
-        print("💰 Calculando comisiones...")
+        logger.info("💰 Calculando comisiones...")
         if datos_nomina:
             tabla_com_gestores = datos_nomina['GESTORES']['Comisiones']
             tabla_com_cobradores = datos_nomina['COBRADORES']['Comisiones']
@@ -172,7 +175,7 @@ class PagosService:
             df_reporte[('TOTALES', 'Comision_TR')] = 0
 
         # Pago Final
-        print("💵 Calculando pago final...")
+        logger.info("💵 Calculando pago final...")
         columnas_comision_franjas = [col for col in df_reporte.columns if col[1] == 'Comision']
         df_reporte[('PAGO FINAL', 'COMISIONES')] = df_reporte[columnas_comision_franjas].sum(axis=1) + df_reporte[('TOTALES', 'Comision_TR')]
         
@@ -196,7 +199,7 @@ class PagosService:
         df_reporte[('PAGO FINAL', 'TOTAL_PAGAR')] = df_reporte[('PAGO FINAL', 'BASICO')] + df_reporte[('PAGO FINAL', 'COMISIONES')]
 
         # Ordenamiento
-        print("📊 Ordenando reporte final...")
+        logger.info("📊 Ordenando reporte final...")
         df_reporte['sort_key_gestor'] = np.where(df_reporte[('ZONA', '')] == 'GESTOR', 1, 0)
         all_regionals = df_reporte[('REGIONAL', '')].unique()
         regionals_to_group = ['SANTANDER', 'VALLE', 'SANTANDER / VALLE']
@@ -207,7 +210,7 @@ class PagosService:
         df_reporte.drop(columns=['sort_key_gestor', 'sort_key_regional'], inplace=True)
 
         # Formato Moneda
-        print("💰 Aplicando formato de moneda...")
+        logger.info("💰 Aplicando formato de moneda...")
         columnas_moneda = [
             ('1 A 30', 'META_$'), ('1 A 30', 'Recaudo_Meta'), ('1 A 30', 'Comision'),
             ('31 A 90', 'META_$'), ('31 A 90', 'Recaudo_Meta'), ('31 A 90', 'Comision'),
@@ -221,5 +224,5 @@ class PagosService:
                 df_reporte[col] = pd.to_numeric(df_reporte[col], errors='coerce').fillna(0)
                 df_reporte[col] = df_reporte[col].apply(lambda x: f"$ {int(round(x, 0)):,}".replace(',', '.'))
         
-        print("✅ Reporte final generado con CÉDULAS.")
+        logger.info("✅ Reporte final generado con CÉDULAS.")
         return df_reporte

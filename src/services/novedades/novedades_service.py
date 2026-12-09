@@ -1,5 +1,8 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class NovedadesService:
     def __init__(self, config):
@@ -11,10 +14,10 @@ class NovedadesService:
         1. El df_base enriquecido con columnas de resumen de novedades.
         2. Un nuevo df con el detalle completo de todas las novedades, sin filas duplicadas.
         """
-        print("🔄 Aplicando novedades y creando reportes...")
+        logger.info("🔄 Aplicando novedades y creando reportes...")
         
         if df_novedades.empty:
-            print("⚠️ Archivo de novedades vacío. No se aplicarán cambios.")
+            logger.warning("⚠️ Archivo de novedades vacío. No se aplicarán cambios.")
             df_base['Cantidad_Novedades'] = 0
             df_base['Fecha_Ultima_Novedad'] = None
             return df_base, pd.DataFrame()
@@ -48,7 +51,7 @@ class NovedadesService:
         # Reemplazamos el inplace=True por asignación directa y encadenada
         df_base_enriquecido['Cantidad_Novedades'] = df_base_enriquecido['Cantidad_Novedades'].fillna(0).astype(int)
         
-        print("📅 Formateando fechas (eliminando la hora)...")
+        logger.info("📅 Formateando fechas (eliminando la hora)...")
         if 'Fecha_Ultima_Novedad' in df_base_enriquecido.columns:
             df_base_enriquecido['Fecha_Ultima_Novedad'] = pd.to_datetime(df_base_enriquecido['Fecha_Ultima_Novedad'], errors='coerce').dt.date
         
@@ -56,7 +59,7 @@ class NovedadesService:
             if col in reporte_novedades_detallado.columns:
                 reporte_novedades_detallado[col] = pd.to_datetime(reporte_novedades_detallado[col], errors='coerce').dt.date
         
-        print("🔄 Agrupando tipos de novedad en 'OTRAS GESTIONES'...")
+        logger.info("🔄 Agrupando tipos de novedad en 'OTRAS GESTIONES'...")
 
         # 1. Definimos los códigos que NO queremos agrupar.
         codigos_especiales = ['C02', 'C04', 'C03', 'C10']
@@ -85,5 +88,5 @@ class NovedadesService:
         columnas_existentes = [col for col in columnas_novedades if col in reporte_novedades_detallado.columns]
         reporte_novedades_detallado = reporte_novedades_detallado.reindex(columns=columnas_existentes)
                                 
-        print("✅ Reportes de Novedades generados.")
+        logger.info("✅ Reportes de Novedades generados.")
         return df_base_enriquecido, reporte_novedades_detallado

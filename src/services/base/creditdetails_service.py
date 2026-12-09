@@ -1,5 +1,8 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class CreditDetailsService:
     """Servicio para manejar los detalles específicos de los créditos"""
@@ -9,10 +12,10 @@ class CreditDetailsService:
         Puebla las columnas Total_Cuotas, Valor_Cuota y Valor_Desembolso
         usando 'Factura_Venta' para SC04 y 'Credito' para Desembolsos.
         """
-        print("✨ Enriqueciendo detalles de cuotas y desembolsos...")
+        logger.info("✨ Enriqueciendo detalles de cuotas y desembolsos...")
 
         if sc04_df.empty and fnz001_df.empty:
-            print("⚠️ No se encontraron archivos SC04 ni de Desembolsos. Se omiten los detalles del crédito.")
+            logger.warning("⚠️ No se encontraron archivos SC04 ni de Desembolsos. Se omiten los detalles del crédito.")
             return reporte_df
 
         # --- Preparar datos de ARPESOD (SC04) ---
@@ -66,7 +69,7 @@ class CreditDetailsService:
         Procesa el dataframe de vencimientos para devolver un resumen por crédito
         y una lista de los créditos que presentan cuotas negativas.
         """
-        print("⚙️  Procesando datos de VENCIMIENTOS de forma aislada...")
+        logger.info("⚙️  Procesando datos de VENCIMIENTOS de forma aislada...")
         if vencimientos_df.empty:
             return pd.DataFrame(), pd.DataFrame() # Devuelve dos dataframes vacíos
         df = vencimientos_df.copy()
@@ -91,7 +94,7 @@ class CreditDetailsService:
         if not df_atrasados.empty:
             cuotas_negativas_df = df_atrasados[df_atrasados['Valor_Cuota_Vigente'] < 0]
             if not cuotas_negativas_df.empty:
-                print(f"   - ⚠️ Se encontraron {len(cuotas_negativas_df)} cuotas con valores negativos.")
+                logger.warning(f"   - ⚠️ Se encontraron {len(cuotas_negativas_df)} cuotas con valores negativos.")
                 creditos_con_negativos = cuotas_negativas_df[['Credito', 'Cedula_Cliente']].drop_duplicates().reset_index(drop=True)
                 creditos_con_negativos['Observacion'] = 'Valor negativo en Informe de Vencimientos'
 
@@ -121,7 +124,7 @@ class CreditDetailsService:
             resumen_creditos['Valor_Cuota_Vigente'] = resumen_creditos.index.map(mapa_vigentes['Valor_Cuota_Vigente'])
 
 
-        print("🔍 Identificando créditos con estado anticipado...")
+        logger.info("🔍 Identificando créditos con estado anticipado...")
         start_of_month = today.normalize().replace(day=1) 
         df_pasadas = df[df['Fecha_Cuota_Vigente'] < start_of_month]
         creditos_con_cuotas_pasadas = set(df_pasadas['Credito'].unique())
@@ -131,7 +134,7 @@ class CreditDetailsService:
         creditos_anticipados = creditos_con_cuotas_futuras - creditos_con_cuotas_este_mes - creditos_con_cuotas_pasadas
         
         if creditos_anticipados:
-            print(f"   - ✅ Se identificaron {len(creditos_anticipados)} créditos que serán marcados como 'ANTICIPADO'.")
+            logger.info(f"   - ✅ Se identificaron {len(creditos_anticipados)} créditos que serán marcados como 'ANTICIPADO'.")
             columnas_a_marcar = [
                 'Fecha_Cuota_Atraso', 'Primera_Cuota_Mora', 'Valor_Cuota_Atraso',
                 'Fecha_Cuota_Vigente', 'Cuota_Vigente', 'Valor_Cuota_Vigente'
@@ -144,12 +147,12 @@ class CreditDetailsService:
                     
                     resumen_creditos.loc[mask_anticipados, col] = 'ANTICIPADO'
         
-        print("✅ Resumen de vencimientos creado.")
+        logger.info("✅ Resumen de vencimientos creado.")
         return resumen_creditos.reset_index(), creditos_con_negativos
 
     def adjust_arrears_status(self, reporte_df):
         """Ajusta el estado de mora basado en la columna 'Dias_Atraso' del reporte final."""
-        print("🔧 Ajustando estado final de la mora...")
+        logger.info("🔧 Ajustando estado final de la mora...")
         if 'Dias_Atraso' in reporte_df.columns:
             sin_mora_mask = (pd.to_numeric(reporte_df['Dias_Atraso'], errors='coerce').fillna(0) == 0)
             
@@ -166,7 +169,7 @@ class CreditDetailsService:
 
     def clean_installment_data(self, reporte_df):
         """Corrige valores erróneos en las columnas de cuotas."""
-        print("🧼 Limpiando datos de cuotas...")
+        logger.info("🧼 Limpiando datos de cuotas...")
         columnas_a_limpiar = ['Cuotas_Pagadas', 'Cuota_Vigente', 'Primera_Cuota_Mora']
         
         for col in columnas_a_limpiar:

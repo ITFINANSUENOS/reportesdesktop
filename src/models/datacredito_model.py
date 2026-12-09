@@ -1,4 +1,7 @@
 import pandas as pd
+import logging
+
+logger = logging.getLogger(__name__)
 
 class DataCreditoModel:
     """Gestiona los datos y la lógica de negocio para el reporte de Datacredito."""
@@ -116,17 +119,17 @@ class DataCreditoModel:
         """
         Carga el archivo plano seleccionando la estructura correcta según la empresa.
         """
-        print(f"Modelo: Cargando archivo plano para {empresa_actual}...")
+        logger.info(f"Modelo: Cargando archivo plano para {empresa_actual}...")
         
         # 1. Selección de Estructura
         if empresa_actual and empresa_actual.lower() == "arpesod":
             specs = self.COLSPECS_ARPESOD
             names = self.NAMES_ARPESOD
-            print("Modelo: Usando estructura de columnas ARPESOD.")
+            logger.info("Modelo: Usando estructura de columnas ARPESOD.")
         else:
             specs = self.colspecs_default
             names = self.names_default
-            print("Modelo: Usando estructura de columnas POR DEFECTO (Finansueños).")
+            logger.info("Modelo: Usando estructura de columnas POR DEFECTO (Finansueños).")
 
         try:
             self.df = pd.read_fwf(
@@ -135,9 +138,9 @@ class DataCreditoModel:
             )
             # Limpieza básica
             self.df['NUMERO DE IDENTIFICACION'] = self.df['NUMERO DE IDENTIFICACION'].astype(str).str.strip()
-            print("Modelo: Archivo plano cargado exitosamente.")
+            logger.info("Modelo: Archivo plano cargado exitosamente.")
         except Exception as e:
-            print(f"Error al leer el archivo plano: {e}")
+            logger.error(f"Error al leer el archivo plano: {e}")
             raise e
 
     def save_processed_file(self, output_path, empresa_actual=None):
@@ -145,13 +148,13 @@ class DataCreditoModel:
         if self.df is None:
             raise ValueError("No hay datos procesados para guardar.")
         
-        print(f"Modelo: Guardando archivo procesado en {output_path}")
+        logger.info(f"Modelo: Guardando archivo procesado en {output_path}")
         df_export = self.df.copy()
 
         try:
             # Lógica Arpesod
             if empresa_actual and empresa_actual.lower() == "arpesod":
-                print("Modelo: Aplicando orden de columnas específico para ARPESOD...")
+                logger.info("Modelo: Aplicando orden de columnas específico para ARPESOD...")
                 for col in self.COLUMNAS_ARPESOD:
                     # Normalización V. CUOTA MENSUAL
                     if col == "V. CUOTA MENSUAL" and "V CUOTA MENSUAL" in df_export.columns:
@@ -163,7 +166,7 @@ class DataCreditoModel:
                 df_export = df_export[self.COLUMNAS_ARPESOD]
 
             df_export.to_excel(output_path, index=False)
-            print("Modelo: Archivo guardado con éxito.")
+            logger.info("Modelo: Archivo guardado con éxito.")
         except Exception as e:
-            print(f"Error al guardar Excel: {e}")
+            logger.error(f"Error al guardar Excel: {e}")
             raise e

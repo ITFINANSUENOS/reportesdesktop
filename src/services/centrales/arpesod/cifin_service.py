@@ -1,6 +1,9 @@
 import pandas as pd
 import re
 from rapidfuzz.distance import Levenshtein
+import logging
+
+logger = logging.getLogger(__name__)
 class ArpesodDataProcessorService:
     """
     Servicio para procesar y transformar datos de Arpesod.
@@ -34,7 +37,7 @@ class ArpesodDataProcessorService:
 
     # --- ORQUESTADOR ---
     def run_all_transformations(self):
-        print("Servicio: Ejecutando todas las transformaciones...")
+        logger.info("Servicio: Ejecutando todas las transformaciones...")
         self._correct_data_from_excel()     # Filtra filas
         self._update_data_from_sheets()     # Cruce de saldos 
         self._clean_and_validate_data()     # Limpieza general
@@ -47,19 +50,19 @@ class ArpesodDataProcessorService:
         self._apply_padding_formats()       # Padding final
         self._save_final_state_to_excel()   # Guardar base
         
-        print("Servicio: Transformaciones completadas.")
+        logger.info("Servicio: Transformaciones completadas.")
         return self.df
     
     # --- PASO 1: FILTRADO ---
     def _correct_data_from_excel(self):
-        print("  - Gestionando lista de exclusión (R91 -> CEDULAS_NO_REPORTAR)...")
+        logger.info("  - Gestionando lista de exclusión (R91 -> CEDULAS_NO_REPORTAR)...")
         try:
             # 1. Leer datos existentes forzando todo a string para evitar errores de tipo
             df_R91 = pd.read_excel(self.ruta_correcciones, sheet_name='R91', usecols=['MCDZONA', 'MCDVINCULA', 'VINNOMBRE'], dtype=str)
             df_cedulas_existentes = pd.read_excel(self.ruta_correcciones, sheet_name='CEDULAS_NO_REPORTAR', dtype=str)
             df_facturas = pd.read_excel(self.ruta_correcciones, sheet_name='FACTURAS_ELIMINAR', dtype=str)
         except Exception as e:
-            print(f"❌ ERROR leyendo Excel correcciones: {e}")
+            logger.exception(f"❌ ERROR leyendo Excel correcciones: {e}")
             return
 
         # 2. Identificar candidatos en R91 (Zona '1CE')
@@ -79,7 +82,7 @@ class ArpesodDataProcessorService:
         df_cedulas_completo = df_cedulas_existentes # Por defecto, usamos lo que ya había
         # 4. Si hay nuevos, actualizamos el Excel y la variable en memoria
         if not nuevos_para_agregar.empty:
-            print(f"    -> Se encontraron {len(nuevos_para_agregar)} registros nuevos '1CE' en R91. Actualizando Excel...")
+            logger.info(f"    -> Se encontraron {len(nuevos_para_agregar)} registros nuevos '1CE' en R91. Actualizando Excel...")
             
             # Concatenamos los viejos con los nuevos
             df_cedulas_completo = pd.concat([df_cedulas_existentes, nuevos_para_agregar], ignore_index=True)
@@ -87,14 +90,14 @@ class ArpesodDataProcessorService:
             try:
                 with pd.ExcelWriter(self.ruta_correcciones, mode='a', engine='openpyxl', if_sheet_exists='replace') as writer:
                     df_cedulas_completo.to_excel(writer, sheet_name='CEDULAS_NO_REPORTAR', index=False)
-                print("    ✅ Hoja 'CEDULAS_NO_REPORTAR' actualizada exitosamente.")
+                logger.info("    ✅ Hoja 'CEDULAS_NO_REPORTAR' actualizada exitosamente.")
             except Exception as e:
-                print(f"    ⚠️ No se pudo actualizar el Excel (quizás está abierto): {e}")
+                logger.warning(f"    ⚠️ No se pudo actualizar el Excel (quizás está abierto): {e}")
         else:
-            print("    -> No hay nuevos casos '1CE' para agregar a la lista negra.")
+            logger.info("    -> No hay nuevos casos '1CE' para agregar a la lista negra.")
 
         # --- APLICAR EL FILTRO AL DATAFRAME PRINCIPAL ---
-        print("  - Filtrando filas usando la lista actualizada...")
+        logger.info("  - Filtrando filas usando la lista actualizada...")
         # Usamos df_cedulas_completo que ya tiene 
         nits_eliminar = set(df_cedulas_completo['NIT'].astype(str).str.strip())
         col_id = self.map['id_number']
@@ -102,7 +105,7 @@ class ArpesodDataProcessorService:
         # Filtro de Cédulas
         initial_len = len(self.df)
         self.df = self.df[~self.df[col_id].astype(str).str.strip().str.lstrip('0').isin(nits_eliminar)]
-        print(f"    -> Se eliminaron {initial_len - len(self.df)} registros por Cédula (Lista Negra).")
+        logger.info(f"    -> Se eliminaron {initial_len - len(self.df)} registros por Cédula (Lista Negra).")
         
         # Filtro de Facturas 
         facturas_eliminar = set(df_facturas['NUMERO DE LA CUENTA U OBLIGACION'].astype(str).str.strip())
@@ -114,7 +117,7 @@ class ArpesodDataProcessorService:
         """
         Actualiza valores usando mapeo directo para evitar el error de índices.
         """
-        print("  - Actualizando desde SALDOS_INICIALES (Método Seguro)...")
+        logger.info("  - Actualizando desde SALDOS_INICIALES (Método Seguro)...")
         COL_KEY_EXCEL = 'NUMERO DE LA CUENTA U OBLIGACION'
         COL_VAL_EXCEL = 'VALOR INICIAL'
         col_key_df = self.map['account_number'] # 'numero_obligacion'
@@ -149,14 +152,14 @@ class ArpesodDataProcessorService:
             
             cant = mask_actualizar.sum()
             if cant > 0:
-                print(f"    -> Se actualizaron {cant} registros con valor del Excel.")
+                logger.info(f"    -> Se actualizaron {cant} registros con valor del Excel.")
 
             # CASO B: Reportar Negativos (Excel < Reporte)
             mask_negativos = mask_coincidencia & (diferencia < 0)
             
             if mask_negativos.any():
                 df_neg = self.df[mask_negativos].copy()
-                print(f"    -> Se encontraron {len(df_neg)} diferencias negativas.")
+                logger.info(f"    -> Se encontraron {len(df_neg)} diferencias negativas.")
                 
                 # Buscamos el valor original del excel para el reporte (estético)
                 reporte = pd.DataFrame({
@@ -170,10 +173,10 @@ class ArpesodDataProcessorService:
                 with pd.ExcelWriter(self.ruta_correcciones, mode='a', engine='openpyxl', if_sheet_exists='replace') as writer:
                     reporte.to_excel(writer, sheet_name='SALDOS_NEGATIVOS', index=False)
             else:
-                print("    -> No se encontraron diferencias negativas.")
+                logger.info("    -> No se encontraron diferencias negativas.")
 
         except Exception as e:
-            print(f"❌ ERROR CRÍTICO en cruce de saldos: {e}")
+            logger.exception(f"❌ ERROR CRÍTICO en cruce de saldos: {e}")
         finally:
             # Limpieza de columnas temporales
             if 'TEMP_MATCH_KEY' in self.df.columns: del self.df['TEMP_MATCH_KEY']
@@ -181,7 +184,7 @@ class ArpesodDataProcessorService:
 
     # --- PASO 3: LIMPIEZA GENERAL ---
     def _clean_and_validate_data(self):
-        print("  - Limpiando y validando datos...")
+        logger.info("  - Limpiando y validando datos...")
         letter_replacements = {'Ñ':'N','Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U'}
         chars = ['@','°','|','¬','¡','“','#','$','%','&','/','(',')','=','‘','\\','¿','+','~','´','[','{','^','-','_','.',':',',',';','<','>']
 
@@ -205,12 +208,12 @@ class ArpesodDataProcessorService:
             self.df[col] = self.df[col].astype(int)
 
         # Emails
-        print("    -> Validando correos...")
+        logger.info("    -> Validando correos...")
         c_email = self.map['email']
         self.df[c_email] = self.df[c_email].astype(str).fillna('')
         inv = ~self.df[c_email].apply(self._es_correo_valido_estricto)
         self.df.loc[inv, c_email] = ''
-        print(f"      -> Se borraron {inv.sum()} correos inválidos.")
+        logger.info(f"      -> Se borraron {inv.sum()} correos inválidos.")
 
     # --- PASO 4: CORRECCIONES MANUALES (NUEVO) ---
     def _apply_specific_corrections(self):
@@ -218,7 +221,7 @@ class ArpesodDataProcessorService:
         Aplica parches manuales a cédulas específicas.
         SOLUCIÓN: Usa .lstrip('0') para encontrar las cédulas en el archivo plano.
         """
-        print("  - Aplicando correcciones manuales específicas...")
+        logger.info("  - Aplicando correcciones manuales específicas...")
         col_id = self.map['id_number'] # 'NUMERO DE IDENTIFICACION'
 
         # Diccionario con nombres de columna REALES del Modelo (español)
@@ -250,7 +253,7 @@ class ArpesodDataProcessorService:
             mask = self.df[col_id].astype(str).str.strip().str.lstrip('0') == cedula
             
             if mask.any():
-                print(f"    ✅ Cédula {cedula} encontrada. Aplicando cambios...")
+                logger.info(f"    ✅ Cédula {cedula} encontrada. Aplicando cambios...")
                 for col_name, valor in cambios.items():
                     # Si la columna no existe en el DF, la creamos vacía
                     if col_name not in self.df.columns:
@@ -259,7 +262,7 @@ class ArpesodDataProcessorService:
                     # Asignamos el valor como texto
                     self.df.loc[mask, col_name] = str(valor)
             else:
-                print(f"    ⚠️ Cédula {cedula} NO encontrada (verificó: {cedula}).")
+                logger.warning(f"    ⚠️ Cédula {cedula} NO encontrada (verificó: {cedula}).")
 
     # --- PASO 5: FORMATO FINAL ---
     def _apply_final_formatting(self):
@@ -269,7 +272,7 @@ class ArpesodDataProcessorService:
         2. Corrección de tipo de pago (02 -> 01).
         3. Limpieza y validación diferenciada de teléfonos fijos y celulares.
         """
-        print("  - Aplicando formatos finales y validaciones de negocio...")
+        logger.info("  - Aplicando formatos finales y validaciones de negocio...")
         
         # 1. Formato de Ciudad y Departamento
         for col, default in [(self.map.get('city'), 'POPAYAN'), (self.map.get('department'), 'CAUCA')]:
@@ -301,7 +304,7 @@ class ArpesodDataProcessorService:
             # Aplicamos el reemplazo
             mask_02 = self.df[col_pago] == '02'
             if mask_02.any():
-                print(f"    -> Se corrigieron {mask_02.sum()} registros de 'tipo_pago' (02 -> 01).")
+                logger.info(f"    -> Se corrigieron {mask_02.sum()} registros de 'tipo_pago' (02 -> 01).")
                 self.df.loc[mask_02, col_pago] = '01'
 
         # 4. NUEVO: VALIDACIÓN DE TELÉFONOS DIFERENCIADA
@@ -344,7 +347,7 @@ class ArpesodDataProcessorService:
             self.df[col] = self.df[col].astype(str).str.strip().replace(r'(?i)^nan$', '', regex=True).fillna('')
 
     def _apply_padding_formats(self):
-        print("  - Aplicando padding final...")
+        logger.info("  - Aplicando padding final...")
         # Usamos los nombres del mapa para aplicar padding
         pads = {
             'arrears_age': ('zfill', 2), 'full_name': ('ljust', 60),
@@ -362,7 +365,7 @@ class ArpesodDataProcessorService:
                 else: self.df[c] = self.df[c].str.ljust(l)
 
     def _save_final_state_to_excel(self):
-        print("  - Guardando estado limpio en SALDOS_INICIALES...")
+        logger.info("  - Guardando estado limpio en SALDOS_INICIALES...")
         try:
             c_cta = self.map['account_number']
             c_val = self.map['initial_value']
@@ -376,4 +379,4 @@ class ArpesodDataProcessorService:
             with pd.ExcelWriter(self.ruta_correcciones, mode='a', engine='openpyxl', if_sheet_exists='replace') as writer:
                 df_exp.to_excel(writer, sheet_name='SALDOS_INICIALES', index=False)
         except Exception as e:
-            print(f"⚠️ No se pudo guardar SALDOS_INICIALES: {e}")
+            logger.warning(f"⚠️ No se pudo guardar SALDOS_INICIALES: {e}")

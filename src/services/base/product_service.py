@@ -1,5 +1,8 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class ProductsSalesService:
     """Servicio para manejar productos, obsequios y facturas de venta"""
@@ -9,10 +12,10 @@ class ProductsSalesService:
         Asigna la columna 'Factura_Venta' a cada crédito según la lógica de la empresa.
         Este método DEBE ejecutarse primero.
         """
-        print("🧾 Asignando facturas de venta...")
+        logger.info("🧾 Asignando facturas de venta...")
 
         if crtmp_df.empty:
-            print("⚠️ Archivo CRTMP no encontrado o vacío. No se pueden asignar facturas.")
+            logger.warning("⚠️ Archivo CRTMP no encontrado o vacío. No se pueden asignar facturas.")
             reporte_df['Factura_Venta'] = 'NO DISPONIBLE'
             return reporte_df
         
@@ -22,7 +25,7 @@ class ProductsSalesService:
         # --- Lógica para FINANSUEÑOS ---
         filtro_fns = reporte_df['Empresa'] == 'FINANSUEÑOS'
         if filtro_fns.any():
-            print("   - Procesando facturas de FINANSUEÑOS...")
+            logger.info("   - Procesando facturas de FINANSUEÑOS...")
             crtmp_copy = crtmp_df.copy()
             crtmp_copy['Fecha_Facturada'] = pd.to_datetime(crtmp_copy['Fecha_Facturada'], dayfirst=True, errors='coerce')
             if not crtmp_copy['Fecha_Facturada'].isnull().all():
@@ -38,7 +41,7 @@ class ProductsSalesService:
                 reporte_df.loc[filtro_fns, 'Factura_Venta'] = facturas_asignadas
 
         # --- Lógica para ARPESOD ---
-        print("   - Procesando facturas de ARPESOD...")
+        logger.info("   - Procesando facturas de ARPESOD...")
         prefijos = ['RTC', 'PR', 'NC', 'NT', 'NF']
         filtro_arp_especial = (reporte_df['Empresa'] == 'ARPESOD') & (reporte_df['Credito'].str.startswith(tuple(prefijos), na=False))
         
@@ -66,7 +69,7 @@ class ProductsSalesService:
         # Paso 3: Llenar vacíos restantes. Esto ahora solo afectará a los especiales que no encontraron factura.
         reporte_df['Factura_Venta'] = reporte_df['Factura_Venta'].fillna('NO ASIGNADA')
         
-        print("✅ Asignación de facturas de venta completada.")
+        logger.info("✅ Asignación de facturas de venta completada.")
         return reporte_df
 
     def add_product_details(self, reporte_df, crtmp_df):
@@ -75,7 +78,7 @@ class ProductsSalesService:
         productos y obsequios.
         Esta función ahora maneja tanto la creación inicial como la actualización.
         """
-        print("🎁 Agregando detalles completos de la factura...")
+        logger.info("🎁 Agregando detalles completos de la factura...")
 
         if crtmp_df.empty:
             # Asignar valores por defecto si no hay datos de detalle
@@ -109,11 +112,11 @@ class ProductsSalesService:
 
         conflicting_cols = [col for col in info_facturas.columns if col in reporte_df.columns]
         if conflicting_cols:
-            print(f"[LOG] Modo Actualización detectado. Eliminando columnas viejas: {conflicting_cols}")
+            logger.info(f"[LOG] Modo Actualización detectado. Eliminando columnas viejas: {conflicting_cols}")
             reporte_df = reporte_df.drop(columns=conflicting_cols)
         reporte_df = pd.merge(reporte_df, info_facturas, on='Factura_Venta', how='left')
         
-        print("[LOG] Realizando limpieza final de columnas de producto...")
+        logger.info("[LOG] Realizando limpieza final de columnas de producto...")
         reporte_df['Nombre_Producto'] = reporte_df['Nombre_Producto'].fillna('NO REGISTRA')
         reporte_df['Obsequio'] = reporte_df['Obsequio'].fillna('SIN OBSEQUIOS')
         reporte_df['Cantidad_Producto'] = reporte_df['Cantidad_Producto'].fillna(0).astype(int)
@@ -121,5 +124,5 @@ class ProductsSalesService:
         reporte_df['Correo'] = reporte_df['Correo'].fillna('NO REGISTRA')
         reporte_df['Fecha_Facturada'] = reporte_df['Fecha_Facturada'].fillna('NO DISPONIBLE')
 
-        print("✅ Detalles completos de la factura agregados.")
+        logger.info("✅ Detalles completos de la factura agregados.")
         return reporte_df

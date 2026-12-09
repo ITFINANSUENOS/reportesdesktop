@@ -1,12 +1,15 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class AnalisisService:
     def __init__(self, config):
         self.config = config
 
     def calcular_rodamiento(self, df_base, df_analisis_unido):
-        print("🔄 Calculando rodamiento...")
+        logger.info("🔄 Calculando rodamiento...")
         
         if 'Tipo_Credito' in df_analisis_unido.columns and 'Numero_Credito' in df_analisis_unido.columns:
             df_analisis_unido['Credito'] = df_analisis_unido['Tipo_Credito'].astype(str) + '-' + df_analisis_unido['Numero_Credito'].astype(str)
@@ -17,7 +20,7 @@ class AnalisisService:
         df_actualizado = pd.merge(df_base, df_analisis_unido[['Credito', 'Dias_Atraso_Final','Fecha_Ultimo_pago']], on='Credito', how='left')
 
         # --- NUEVO: Bloque para calcular 'Rango_Ultimo_pago' ---
-        print("📅 Calculando el rango de la fecha de último pago...")
+        logger.info("📅 Calculando el rango de la fecha de último pago...")
         # 1. Aseguramos que la columna de fecha sea del tipo datetime
         df_actualizado['Fecha_Ultimo_pago'] = pd.to_datetime(df_actualizado['Fecha_Ultimo_pago'], errors='coerce')
 
@@ -129,5 +132,5 @@ class AnalisisService:
             inplace=True
         )
         
-        print("✅ Cálculo de rodamiento completado.")
+        logger.info("✅ Cálculo de rodamiento completado.")
         return df_actualizado

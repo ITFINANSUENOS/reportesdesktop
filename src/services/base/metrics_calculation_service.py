@@ -4,6 +4,9 @@ import numpy as np
 # Es buena práctica importar los servicios que se usan
 from src.services.base.dataloader_service import DataLoaderService
 from src.models.base_model import configuracion # Asumiendo que config se importa así
+import logging
+
+logger = logging.getLogger(__name__)
 
 class MetricsCalculationService:
     """
@@ -20,7 +23,7 @@ class MetricsCalculationService:
         Calcula saldos de forma robusta, asegurando que las columnas sean numéricas.
         También identifica y reporta créditos con saldos negativos.
         """
-        print("📊 Calculando saldos...")
+        logger.info("📊 Calculando saldos...")
         creditos_negativos_fnz003 = pd.DataFrame()
 
         for col in ['Saldo_Capital', 'Saldo_Avales', 'Saldo_Interes_Corriente']:
@@ -34,7 +37,7 @@ class MetricsCalculationService:
             
             negativos_df = fnz003_df[fnz003_df['Saldo'] < 0].copy()
             if not negativos_df.empty:
-                print(f"   - ⚠️ Se encontraron {len(negativos_df)} saldos negativos en FNZ003.")
+                logger.warning(f"   - ⚠️ Se encontraron {len(negativos_df)} saldos negativos en FNZ003.")
                 negativos_df = self.data_loader.create_credit_key(negativos_df) 
                 negativos_df['Observacion'] = 'Saldo negativo en: ' + negativos_df['Concepto'].astype(str)
                 creditos_negativos_fnz003 = negativos_df[['Credito', 'Observacion']].drop_duplicates()
@@ -58,7 +61,7 @@ class MetricsCalculationService:
         """
         Calcula las diferentes métricas de metas basadas en franjas y saldos.
         """
-        print("🎯 Calculando métricas de metas...")
+        logger.info("🎯 Calculando métricas de metas...")
 
         for col in ['Meta_DC_Al_Dia', 'Meta_DC_Atraso', 'Meta_Atraso']:
             if col in reporte_df.columns:
@@ -67,12 +70,12 @@ class MetricsCalculationService:
 
         columnas_metas_a_borrar = []
         if 'Meta_1_A_30' not in reporte_df.columns:
-            print("   - Columnas de metas no encontradas. Uniendo desde el archivo de metas por franjas...")
+            logger.info("   - Columnas de metas no encontradas. Uniendo desde el archivo de metas por franjas...")
             if metas_franjas_df is not None and not metas_franjas_df.empty:
                 reporte_df = pd.merge(reporte_df, metas_franjas_df, on='Zona', how='left')
                 columnas_metas_a_borrar = [col for col in metas_franjas_df.columns if col != 'Zona']
             else:
-                print("   - ⚠️ ADVERTENCIA: No se pudo realizar la unión. Los cálculos de metas por franja serán 0.")
+                logger.warning("   - ⚠️ ADVERTENCIA: No se pudo realizar la unión. Los cálculos de metas por franja serán 0.")
                 for col in ['Meta_1_A_30', 'Meta_31_A_90', 'Meta_91_A_180', 'Meta_181_A_360', 'Total_Recaudo']:
                     reporte_df[col] = 0
         

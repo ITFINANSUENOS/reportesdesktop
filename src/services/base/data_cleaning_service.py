@@ -2,6 +2,9 @@ import pandas as pd
 import numpy as np
 import re
 import Levenshtein 
+import logging
+
+logger = logging.getLogger(__name__)
 
 class DataCleaningService:
     """
@@ -57,7 +60,7 @@ class DataCleaningService:
         """
         Aplica la validación estricta a la columna 'Correo' y limpia los inválidos.
         """
-        print("🧼 Limpiando la columna 'Correo' con validación estricta...")
+        logger.info("🧼 Limpiando la columna 'Correo' con validación estricta...")
         if 'Correo' in df.columns:
             # Creamos una máscara booleana: True para correos válidos, False para inválidos
             mask_validos = df['Correo'].apply(self._es_correo_valido_estricto)
@@ -65,12 +68,12 @@ class DataCleaningService:
             # Contamos cuántos se van a limpiar para informar al usuario
             invalid_count = (~mask_validos).sum()
             if invalid_count > 0:
-                print(f"   - ⚠️ Se encontraron {invalid_count} correos inválidos que serán reemplazados.")
+                logger.warning(f"   - ⚠️ Se encontraron {invalid_count} correos inválidos que serán reemplazados.")
             
             # Reemplazamos los correos inválidos (donde la máscara es False) por NaN
             df.loc[~mask_validos, 'Correo'] = np.nan
         else:
-            print("   - ℹ️ Columna 'Correo' no encontrada. Se omite la limpieza.")
+            logger.info("   - ℹ️ Columna 'Correo' no encontrada. Se omite la limpieza.")
             
         return df
     
@@ -112,7 +115,7 @@ class DataCleaningService:
         Limpia y valida números de teléfono en columnas específicas.
         (Refactorizado para usar _obtener_serie_valida, manteniendo la funcionalidad original).
         """
-        print("📞 Limpiando y validando números de teléfono (lógica estricta)...")
+        logger.info("📞 Limpiando y validando números de teléfono (lógica estricta)...")
         columnas_telefono = ['Celular', 'Telefono_Codeudor1', 'Telefono_Codeudor2']
         
         for col in columnas_telefono:
@@ -134,7 +137,7 @@ class DataCleaningService:
             # Restauramos SIN CODEUDOR explícitos originales si es necesario
             df.loc[mask_sin_codeudor, col] = 'SIN CODEUDOR'
             
-            print(f"   - ✅ Columna '{col}' procesada.")
+            logger.info(f"   - ✅ Columna '{col}' procesada.")
 
         return df
 
@@ -142,7 +145,7 @@ class DataCleaningService:
         """
         Ahora acepta el parámetro 'solo_10_digitos' para pasarlo a la validación.
         """
-        print(f"   - 🔄 Unificando teléfonos para {col_destino}...")
+        logger.info(f"   - 🔄 Unificando teléfonos para {col_destino}...")
         
         # 1. Validar ambas columnas pasando el flag de estricto
         s_principal_valida = pd.Series(np.nan, index=df.index)
@@ -170,8 +173,8 @@ class DataCleaningService:
         Punto de entrada principal para ejecutar todos los pasos de limpieza.
         Por ahora, solo limpia los correos, pero puedes añadir más pasos aquí en el futuro.
         """
-        print("\n--- 🧹 Iniciando pipeline de limpieza final ---")
+        logger.info("--- 🧹 Iniciando pipeline de limpieza final ---")
         reporte_df = self.clean_email_column(reporte_df)
         reporte_df = self.clean_phone_numbers(reporte_df)
-        print("--- ✅ Pipeline de limpieza final completado ---\n")
+        logger.info("--- ✅ Pipeline de limpieza final completado ---\n")
         return reporte_df

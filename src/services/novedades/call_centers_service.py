@@ -1,5 +1,8 @@
 import pandas as pd
 import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
 
 class CallCenterService:
     """
@@ -13,7 +16,7 @@ class CallCenterService:
         """
         config_cc = config.get("CALL_CENTER", {})
         if not config_cc or "sheets" not in config_cc:
-            print("❌ Error: La configuración para 'CALL_CENTER' no es válida.")
+            logger.error("❌ Error: La configuración para 'CALL_CENTER' no es válida.")
             return None, None, None
 
         # Encontrar configuraciones
@@ -53,7 +56,7 @@ class CallCenterService:
                     lista_mensajes.append(df_mensajes)
 
             except Exception as e:
-                print(f"⚠️ Error leyendo el archivo {path}. Hoja no encontrada o error: {e}")
+                logger.warning(f"⚠️ Error leyendo el archivo {path}. Hoja no encontrada o error: {e}")
                 # Continuamos por si otros archivos sí son correctos
                 pass
 
@@ -69,9 +72,9 @@ class CallCenterService:
         Carga los datos de llamadas y flujos, los une por extensión
         y genera un reporte detallado de llamadas.
         """
-        print("🔄 Iniciando la generación del Reporte de Llamadas...")
+        logger.info("🔄 Iniciando la generación del Reporte de Llamadas...")
         if not rutas_call_center:
-            print("⚠️ No se proporcionaron archivos de Call Center.")
+            logger.warning("⚠️ No se proporcionaron archivos de Call Center.")
             return pd.DataFrame()
 
         try:
@@ -79,11 +82,11 @@ class CallCenterService:
             df_llamadas_total, df_flujos_total, _ = self._cargar_call_center_sheets(rutas_call_center, config)
 
             if df_llamadas_total.empty or df_flujos_total.empty:
-                print("⚠️ No se pudieron cargar datos de 'Llamadas_Call' o 'Flujos'. Abortando Reporte de Llamadas.")
+                logger.warning("⚠️ No se pudieron cargar datos de 'Llamadas_Call' o 'Flujos'. Abortando Reporte de Llamadas.")
                 return pd.DataFrame()
             
             # --- Lógica de limpieza de Duracion_Llamada ---
-            print("🧹 Limpiando la columna 'Duracion_Llamada'...")
+            logger.info("🧹 Limpiando la columna 'Duracion_Llamada'...")
             if 'Duracion_Llamada' in df_llamadas_total.columns:
                 df_llamadas_total['Duracion_Original_Str'] = df_llamadas_total['Duracion_Llamada'].astype(str)
                 
@@ -122,7 +125,7 @@ class CallCenterService:
             return df_reporte
 
         except Exception as e:
-            print(f"❌ Ocurrió un error al generar Reporte de Llamadas: {e}")
+            logger.exception(f"❌ Ocurrió un error al generar Reporte de Llamadas: {e}")
             return pd.DataFrame()
 
     def generar_reporte_mensajes(self, rutas_call_center, config):
@@ -130,16 +133,16 @@ class CallCenterService:
         Carga los datos de mensajería y flujos, los une por Flujo_Truora
         y genera un reporte detallado de mensajes.
         """
-        print("🔄 Iniciando la generación del Reporte de Mensajes...")
+        logger.info("🔄 Iniciando la generación del Reporte de Mensajes...")
         if not rutas_call_center:
-            print("⚠️ No se proporcionaron archivos de Call Center.")
+            logger.warning("⚠️ No se proporcionaron archivos de Call Center.")
             return pd.DataFrame()
             
         try:
             _, df_flujos_total, df_mensajes_total = self._cargar_call_center_sheets(rutas_call_center, config)
 
             if df_mensajes_total.empty or df_flujos_total.empty:
-                print("⚠️ No se pudieron cargar datos de 'Mensajeria_Call' o 'Flujos'. Abortando Reporte de Mensajes.")
+                logger.warning("⚠️ No se pudieron cargar datos de 'Mensajeria_Call' o 'Flujos'. Abortando Reporte de Mensajes.")
                 return pd.DataFrame()
 
             # --- Lógica de unión para Reporte de Mensajes ---
@@ -160,14 +163,14 @@ class CallCenterService:
             return df_reporte
 
         except Exception as e:
-            print(f"❌ Ocurrió un error al generar Reporte de Mensajes: {e}")
+            logger.exception(f"❌ Ocurrió un error al generar Reporte de Mensajes: {e}")
             return pd.DataFrame()
 
     def _limpiar_y_preparar_datos(self, df):
         """
         Realiza una limpieza inicial de los datos necesarios para el reporte.
         """
-        print("🧹 Limpiando y preparando datos para el reporte de Call Centers...")
+        logger.info("🧹 Limpiando y preparando datos para el reporte de Call Centers...")
         df_copy = df.copy()
         columnas_numericas = ['Meta_General', 'Meta_$', 'Recaudo_Meta']
         for col in columnas_numericas:
@@ -190,7 +193,7 @@ class CallCenterService:
         Genera un reporte consolidado del rendimiento de los Call Centers.
         [MODIFICADO] Usa lógica unificada (Cascada) para sumar Zona + Apoyo.
         """
-        print("🔄 Iniciando la generación del reporte de Call Centers (Lógica Unificada)...")
+        logger.info("🔄 Iniciando la generación del reporte de Call Centers (Lógica Unificada)...")
         df = self._limpiar_y_preparar_datos(df_analisis_cartera)
         
         # Definimos los Call Centers a analizar
@@ -211,7 +214,7 @@ class CallCenterService:
         
         df_apoyo = df[mask_apoyo_final].copy()
 
-        print(f"📊 Registros Zona (Al Día): {len(df_zona)} | Registros Apoyo (Extra): {len(df_apoyo)}")
+        logger.info(f"📊 Registros Zona (Al Día): {len(df_zona)} | Registros Apoyo (Extra): {len(df_apoyo)}")
 
         # --- NORMALIZACIÓN DE COLUMNAS PARA UNIR ---
         # Estandarizamos nombres para poder sumar
@@ -231,7 +234,7 @@ class CallCenterService:
         df_total_unificado = pd.concat([df_zona_norm, df_apoyo_norm], ignore_index=True)
 
         if df_total_unificado.empty:
-            print("⚠️ No se encontraron datos para el reporte unificado.")
+            logger.warning("⚠️ No se encontraron datos para el reporte unificado.")
             return pd.DataFrame(columns=[
                 'CALL_CENTER', 'NOMBRE', 'META_$', 'Recaudo_Meta', 'Faltante', 'Cumplimiento_%'
             ])
@@ -260,7 +263,7 @@ class CallCenterService:
             'Recaudo_Total': 'Recaudo_Meta'
         }, inplace=True)
 
-        print("💰 Aplicando formato de moneda...")
+        logger.info("💰 Aplicando formato de moneda...")
         columnas_moneda = ['META_$', 'Recaudo_Meta', 'Faltante']
         for col in columnas_moneda:
             if col in agg_total.columns:
@@ -272,5 +275,5 @@ class CallCenterService:
         ]
         df_reporte = agg_total[columnas_finales].sort_values(by='CALL_CENTER').reset_index(drop=True)
         
-        print("✅ Reporte de Call Centers generado exitosamente.")
+        logger.info("✅ Reporte de Call Centers generado exitosamente.")
         return df_reporte
