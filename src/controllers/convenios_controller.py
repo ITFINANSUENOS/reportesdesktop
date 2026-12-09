@@ -1,10 +1,12 @@
-import os
+import logging
 from tkinter import filedialog, messagebox
 
 # MOTIVO (hilos): el cruce es pesado; corre en un hilo del TaskRunner y la UI
 # (estado, diálogos) se canaliza al hilo principal.
 from src.utils.task_runner import threaded
-from src.services.convenios.convenios_service import ConveniosService  
+from src.services.convenios.convenios_service import ConveniosService
+
+logger = logging.getLogger(__name__)
 
 class ConveniosController:
     def __init__(self, view):
@@ -49,6 +51,7 @@ class ConveniosController:
             messagebox.showinfo("Éxito", f"Reporte Financiero (Bancolombia, Efecty, Ecollect) generado en:\n{output_path}")
 
         except Exception as e:
+            logger.exception("Error en el reporte de Convenios")
             messagebox.showerror("Error", f"Ocurrió un error en el reporte financiero: {str(e)}")
         finally:
             if hasattr(self.view, 'update_status'):

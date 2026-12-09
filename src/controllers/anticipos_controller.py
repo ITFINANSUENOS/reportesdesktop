@@ -1,9 +1,12 @@
+import logging
 from tkinter import filedialog, messagebox
 
 # MOTIVO (hilos): el reporte es pesado; se ejecuta en un hilo del TaskRunner
 # sin congelar la UI (los diálogos/mensajes se canalizan al hilo principal).
 from src.utils.task_runner import threaded
 from src.services.anticipos.anticipos_service import AnticiposService
+
+logger = logging.getLogger(__name__)
 
 class AnticiposController:
     def __init__(self,view):
@@ -45,6 +48,7 @@ class AnticiposController:
             messagebox.showinfo("Éxito", f"Reporte generado exitosamente en:\n{output_path}")
 
         except Exception as e:
+            logger.exception("Error en el reporte de Anticipos")
             messagebox.showerror("Error", f"Ocurrió un error: {str(e)}")
         finally:
             self.view.update_display("Proceso finalizado.", 100)

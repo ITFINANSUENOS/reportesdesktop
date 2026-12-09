@@ -172,7 +172,9 @@ class ReportProcessorService:
             df['Lider_Zona'] = df.groupby('Regional_Venta')['Lider_Zona'].transform(fill_with_mode)
             if 'Movil_Lider' in df.columns:
                 df['Movil_Lider'] = df['Lider_Zona'].map(mapa_moviles)
-            df['Lider_Zona'].fillna('NO ASIGNADO', inplace=True)
+            # MOTIVO (bug pandas 3): 'df[col].fillna(..., inplace=True)' ya no
+            # modifica el DataFrame (Copy-on-Write) y las celdas quedaban vacías.
+            df['Lider_Zona'] = df['Lider_Zona'].fillna('NO ASIGNADO')
             if 'Movil_Lider' in df.columns:
-                df['Movil_Lider'].fillna('NO ASIGNADO', inplace=True)
+                df['Movil_Lider'] = df['Movil_Lider'].fillna('NO ASIGNADO')
         return df

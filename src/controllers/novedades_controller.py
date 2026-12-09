@@ -181,6 +181,24 @@ class NovedadesAnalisisController:
         y guarda un reporte multi-hoja.
         """
         self._report_progress(0)
+
+        # --- PASO 1: Validar archivos obligatorios ANTES de procesar nada ---
+        # MOTIVO (bug): el Reporte Base y Usuarios no se validaban; si faltaban,
+        # el proceso trabajaba un rato y terminaba con un error incomprensible
+        # ("'Usuario_Novedad'" o "No such file or directory: ''").
+        faltantes = [nombre for nombre, valor in (
+            ("Reporte Base", ruta_base),
+            ("Novedades", rutas_novedades),
+            ("Análisis", rutas_analisis),
+            ("R91", rutas_r91),
+            ("Usuarios", ruta_usuarios),
+        ) if not valor]
+        if faltantes:
+            messagebox.showwarning(
+                "Archivos Faltantes",
+                "Debes seleccionar los siguientes archivos:\n- " + "\n- ".join(faltantes))
+            return
+
         datos_nomina = None
         if calcular_nomina:
             if not ruta_nomina:
@@ -195,11 +213,6 @@ class NovedadesAnalisisController:
             if datos_nomina is None:
                 return
 
-        # --- PASO 2: Validar que los archivos principales estén cargados ---
-        if not rutas_novedades or not rutas_analisis or not rutas_r91:
-            messagebox.showwarning("Archivos Faltantes", "Debes seleccionar los archivos de Novedades, Análisis y R91.")
-            return
-            
         try:
             # --- PASO 3: Cargar y procesar los archivos base ---
             self._report_progress(10)
@@ -372,5 +385,6 @@ class NovedadesAnalisisController:
             messagebox.showinfo("Éxito", f"Reporte unificado guardado exitosamente en:\n{ruta_salida}")
 
         except Exception as e:
+            logger.exception("Error en el proceso de Novedades")
             self._report_progress(0)
             messagebox.showerror("Error en el Proceso", f"Ocurrió un error general:\n{e}")

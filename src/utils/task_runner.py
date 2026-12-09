@@ -24,6 +24,14 @@ logger = logging.getLogger(__name__)
 # Referencia al runner por defecto (la asigna la app al arrancar).
 _DEFAULT_RUNNER = None
 
+# Marca POR HILO de "estoy ejecutando el cuerpo de un @threaded".
+# MOTIVO (bug): antes la marca era un atributo de la instancia del controlador;
+# si un controlador tenía dos procesos @threaded (Ecollect: Clientes y
+# Colaboradores) y uno corría en un worker, el otro se ejecutaba en el hilo
+# principal y congelaba la ventana. Con threading.local la marca solo es
+# visible dentro del worker que la puso.
+_THREAD_STATE = threading.local()
+
 # Registro de botones de acción por clave de proceso: {clave: [botones]}.
 # Las vistas registran su botón "Generar/Iniciar/Procesar" con register_action_button;
 # TaskRunner los deshabilita al iniciar el proceso y los habilita al terminar.
@@ -131,7 +139,7 @@ def threaded(key):
         @functools.wraps(method)
         def wrapper(self, *args, **kwargs):
             # Si ya estamos dentro del worker ejecutando el cuerpo real...
-            if getattr(self, "_tb_thread_enter", False):
+            if getattr(_THREAD_STATE, "in_threaded_body", False):
                 return method(self, *args, **kwargs)
 
             busy = getattr(self, "_tb_busy", set())
@@ -150,11 +158,11 @@ def threaded(key):
             self._tb_busy = busy
 
             def _worker_body():
-                self._tb_thread_enter = True
+                _THREAD_STATE.in_threaded_body = True
                 try:
                     return method(self, *args, **kwargs)
                 finally:
-                    self._tb_thread_enter = False
+                    _THREAD_STATE.in_threaded_body = False
 
             def _finish(_payload=None):
                 getattr(self, "_tb_busy", set()).discard(key)
