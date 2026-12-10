@@ -34,3 +34,6 @@ nul
 
 # carpetas de pruebas
 pruebas/
+# build de la interfaz web (build_web.py)
+dist-web/
+build-web/

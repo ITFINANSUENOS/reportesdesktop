@@ -45,7 +45,13 @@ class NominaService:
             return df_merged
         return df
 
-    def procesar_archivo_nomina(self, file_path):
+    def procesar_archivo_nomina(self, file_path, on_error=None):
+        """Lee el archivo de nómina. Si falla devuelve None.
+
+        'on_error' (opcional) recibe el mensaje de error en lugar de mostrar un
+        messagebox de tkinter (lo usa la interfaz web). Sin él, el
+        comportamiento es el de siempre.
+        """
         logger.info(f"⚙️  Iniciando procesamiento del archivo de nómina: {Path(file_path).name}")
         excel_data = {'GESTORES': {}, 'COBRADORES': {}, 'CEDULAS': None}
 
@@ -90,5 +96,9 @@ class NominaService:
             return excel_data
 
         except Exception as e:
-            messagebox.showerror("Error", f"Error en nómina: {e}")
+            logger.exception("Error procesando el archivo de nómina")
+            if on_error is not None:
+                on_error(f"Error en nómina: {e}")
+            else:
+                messagebox.showerror("Error", f"Error en nómina: {e}")
             return None
