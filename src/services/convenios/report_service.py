@@ -60,6 +60,8 @@ class ReportWriter:
         ('Novedad', 'Novedad'),
         ('Ref 1', 'Referencia 1'),
         (',', None),                        # columna de la plantilla (se mantiene vacía)
+        # MOTIVO: nota cuando la cédula está en la hoja opcional CONSULTAS.
+        ('Observaciones', 'Observaciones'),
     ]
 
     SPEC_EFECTY = [
@@ -90,6 +92,8 @@ class ReportWriter:
         ('Casa cobranza', 'Casa cobranza'),
         ('Empleado', 'Empleado'),
         ('Novedad', 'Novedad'),
+        # MOTIVO: nota cuando la cédula está en la hoja opcional CONSULTAS.
+        ('Observaciones', 'Observaciones'),
     ]
 
     # MOTIVO: Ecollect no tenía plantilla propia (se escribía el DataFrame
@@ -121,6 +125,8 @@ class ReportWriter:
         ('Casa cobranza', 'Casa cobranza'),
         ('Empleado', 'Empleado'),
         ('Novedad', 'Novedad'),
+        # MOTIVO: nota cuando la cédula está en la hoja opcional CONSULTAS.
+        ('Observaciones', 'Observaciones'),
     ]
 
     # Columnas analíticas que la plantilla no trae pero se conservan al final.
@@ -133,6 +139,7 @@ class ReportWriter:
         'Empresa': 14.6, 'Vr a Aplicar': 12.4, 'Detalle 1': 32.9, 'Detalle 2': 14.0,
         'Valor Anticipos': 15.4, 'Valor Aprovechamientos': 23.4, 'Casa cobranza': 14.9,
         'Empleado': 11.1, 'Novedad': 36.0, 'Ref 1': 14.0, ',': 6.6,
+        'Observaciones': 42.0,
     }
     WIDTH_EFECTY = {
         # MOTIVO: la llave se renombró de 'Documento Cartera' a 'Documento'
@@ -142,7 +149,7 @@ class ReportWriter:
         'Fecha': 13.3, 'Documento': 15.3, 'Numero': 15.3, 'C. Costo': 9.7,
         'Empresa': 15.3, 'Vr a Aplicar': 13.9, 'Valor Anticipos': 14.3,
         'Valor Aprovechamientos': 17.9, 'Casa cobranza': 17.9, 'Empleado': 11.4,
-        'Novedad': 31.3,
+        'Novedad': 31.3, 'Observaciones': 42.0,
     }
     # MOTIVO: mismos anchos que Efecty (misma estructura de columnas) para
     # que la hoja Ecollect se vea igual de prolija.

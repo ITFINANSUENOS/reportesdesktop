@@ -2,7 +2,7 @@ import pandas as pd
 from typing import Dict
 from src.models.anticipos_model import AnticiposConfig
 # MOTIVO (bug de cruces): normaliza llaves numéricas ("1010.0" -> "1010").
-from src.utils.data_clean import clean_key_series
+from src.utils.data_clean import clean_key_series, ids_from_optional_sheet
 
 class AnticiposDataLoader:
     """Se encarga de cargar, validar y preparar los datos desde el archivo Excel."""
@@ -53,6 +53,10 @@ class AnticiposDataLoader:
 
             filtered_data['AC FS'] = df_fs    # Finansueños (prefijo DF)
             filtered_data['AC ARP'] = df_arp  # Arpesod (resto)
+
+            # --- Hoja OPCIONAL de Informe de Consultas ---
+            filtered_data['CONSULTAS'] = ids_from_optional_sheet(
+                dfs, self.config.consultas_sheet_name, self.config.consultas_id_column)
 
             return filtered_data
         except Exception as e:

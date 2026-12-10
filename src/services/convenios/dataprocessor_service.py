@@ -43,6 +43,7 @@ class DataProcessor:
         logger.info(f"Paso 1: Filas después de TODOS los merges: {len(df)}")
 
         df = self._calculate_final_columns(df)
+        df = self._mark_consultas(df, dfs, payment_type)
         logger.info(f"Paso 2: Filas después de calcular columnas: {len(df)}")
 
         df = self._cleanup_dataframe(df)
@@ -155,6 +156,19 @@ class DataProcessor:
         dif_anticipo = df['Valor'] - df['Valor Aplicar']
         df['Valor Anticipos'] = np.where(dif_anticipo >= 10000, dif_anticipo, 0)
 
+        return df
+
+    def _mark_consultas(self, df: pd.DataFrame, dfs: Dict, payment_type: str) -> pd.DataFrame:
+        """Llena 'Observaciones' si la cédula del pago está en el informe de consultas.
+
+        Se compara contra un conjunto de cédulas (no se hace merge), así que el
+        número de filas del reporte no cambia.
+        """
+        key_col = self.config.merge_config[payment_type]['ac_fs'][0]
+        consultas = dfs.get('CONSULTAS')
+        ids = set(consultas['CEDULA']) if consultas is not None and not consultas.empty else set()
+        en_consultas = df[key_col].isin(ids) if key_col in df.columns else False
+        df['Observaciones'] = np.where(en_consultas, self.config.nota_consultas, '')
         return df
 
     def _cleanup_dataframe(self, df: pd.DataFrame) -> pd.DataFrame:

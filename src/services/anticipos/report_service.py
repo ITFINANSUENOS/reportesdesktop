@@ -48,9 +48,11 @@ class AnticiposReportWriter:
             obs_val = row_values[col_indices.get('OBSERVACIONES', 0) - 1] if 'OBSERVACIONES' in col_indices else None
             
             # Formato de fila completa
-            if obs_val == 'REVISAR TIENE 2 CARTERAS':
+            # startswith: la observación puede llevar al final la nota de CONSULTAS.
+            obs_txt = str(obs_val or '')
+            if obs_txt.startswith('REVISAR TIENE 2 CARTERAS'):
                 for cell in worksheet[row_idx]: cell.fill = light_red_fill
-            elif obs_val == 'PAGO TOTAL':
+            elif obs_txt.startswith('PAGO TOTAL'):
                 for cell in worksheet[row_idx]: cell.fill = yellow_fill
 
             # Formato de celdas específicas (duplicados)

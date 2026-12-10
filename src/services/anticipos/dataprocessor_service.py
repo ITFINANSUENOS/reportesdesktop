@@ -45,6 +45,14 @@ class AnticiposDataProcessor:
         
         multi_cartera_mask = final_df['OBSERVACIONES'] == 'REVISAR TIENE 2 CARTERAS'
         final_df.loc[multi_cartera_mask, ['FACTURA_FS', 'FACTURA_ARP']] = 'MAS DE UNA CARTERA'
+
+        # Nota si la cédula está en la hoja opcional CONSULTAS. Se AGREGA al
+        # final de la observación (el reporte colorea por el inicio del texto).
+        consultas = dfs.get('CONSULTAS')
+        ids = set(consultas['CEDULA']) if consultas is not None and not consultas.empty else set()
+        en_consultas = final_df['CEDULA'].isin(ids)
+        final_df.loc[en_consultas, 'OBSERVACIONES'] = (
+            final_df.loc[en_consultas, 'OBSERVACIONES'] + ' - ' + self.config.nota_consultas)
         
         return final_df
 

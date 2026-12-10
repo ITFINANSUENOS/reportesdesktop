@@ -58,6 +58,15 @@ class ConveniosConfig:
     centros_costos_sheet_name: str = 'CENTROS COSTOS'
     centros_costos_columns: List[str] = field(default_factory=lambda: ['FACTURA', 'C.COSTO'])
 
+    # --- Hoja OPCIONAL de Informe de Consultas ---
+    # MOTIVO: se pidió marcar en el reporte las cédulas que aparecen en el
+    # informe de consultas (hoja pegada en el Excel base como 'CONSULTAS').
+    # Solo se usa la cédula del titular. Es OPCIONAL: si la hoja no está, el
+    # reporte sale igual que antes (sin la nota).
+    consultas_sheet_name: str = 'CONSULTAS'
+    consultas_id_column: str = 'Identificacion Titular'
+    nota_consultas: str = 'CEDULA ESTA EN EL INFORME DE CONSULTAS'
+
     merge_config: Dict[str, Dict] = field(default_factory=lambda:{
                 'efecty': {
                     'empleados': ('Identificación', 'vincedula'),

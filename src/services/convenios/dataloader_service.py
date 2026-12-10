@@ -2,7 +2,7 @@ import pandas as pd
 from typing import Dict
 from src.models.convenios_model import ConveniosConfig
 # MOTIVO (bug de cruces): normaliza llaves numéricas ("1010.0" -> "1010").
-from src.utils.data_clean import clean_key_series
+from src.utils.data_clean import clean_key_series, ids_from_optional_sheet
 
 class DataLoader:
     """Se encarga de cargar, validar y preparar los datos desde el archivo Excel."""
@@ -88,6 +88,10 @@ class DataLoader:
                 filtered_data['CENTROS COSTOS'] = df_cc
             else:
                 filtered_data['CENTROS COSTOS'] = pd.DataFrame(columns=['FACTURA', 'C. Costo'])
+
+            # --- Hoja OPCIONAL de Informe de Consultas ---
+            filtered_data['CONSULTAS'] = ids_from_optional_sheet(
+                dfs, self.config.consultas_sheet_name, self.config.consultas_id_column)
 
             return filtered_data
         except Exception as e:
