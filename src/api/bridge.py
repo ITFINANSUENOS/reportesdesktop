@@ -23,7 +23,7 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 APP_VERSION = "2.0.0-prototipo"
-EXCEL_TYPES = ("Archivos de Excel (*.xlsx;*.xls)",)
+EXCEL_TYPES = ("Archivos de Excel (*.xlsx;*.xlsm;*.xls)",)
 
 
 class _Dialogs:
@@ -33,9 +33,15 @@ class _Dialogs:
         self._window = window
 
     def open_file(self, file_types=EXCEL_TYPES):
+        return _first(self.open_files(False, file_types))
+
+    def open_files(self, multiple=True, file_types=EXCEL_TYPES):
         import webview
-        result = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=file_types)
-        return _first(result)
+        result = self._window.create_file_dialog(
+            webview.FileDialog.OPEN, allow_multiple=multiple, file_types=file_types)
+        if not result:
+            return []
+        return [str(r) for r in (result if isinstance(result, (list, tuple)) else [result])]
 
     def save_file(self, suggested_name, file_types=("Archivo de Excel (*.xlsx)",)):
         import webview
@@ -115,6 +121,17 @@ class ReportesApi:
         if not ruta:
             return None
         return {"ruta": ruta, "nombre": Path(ruta).name}
+
+    def seleccionar_archivos(self, multiple=False):
+        """Diálogo nativo (uno o varios). Devuelve [{ruta, nombre, tipo}].
+
+        'tipo' es el tipo de archivo de Base Mensual que la app reconoce por el
+        NOMBRE (R91, ANALISIS, SC04...), o None si no lo reconoce: la interfaz
+        lo usa para avisar antes de procesar (un archivo no reconocido se omite).
+        """
+        rutas = self._dialogs.open_files(bool(multiple))
+        return [{"ruta": r, "nombre": Path(r).name, "tipo": _tipo_base_mensual(Path(r).name)}
+                for r in rutas]
 
     def abrir_archivo(self, ruta):
         if ruta and os.path.exists(ruta):
@@ -201,6 +218,90 @@ class ReportesApi:
                     "hojas": {nombre: _resumen(df) for nombre, df in hojas.items()}}
 
         return self._run(proceso, trabajo)
+
+
+    # ------------------------------------------------------------ Base Mensual
+    def generar_base_mensual(self, archivos, modo_actualizacion=False, ruta_base_anterior=None,
+                             fecha_inicio=None, fecha_fin=None):
+        """Reporte Base. 'archivos' = {tipo: [rutas]}; fechas en DD/MM/AAAA (o vacías)."""
+        proceso = "base_mensual"
+
+        def trabajo():
+            rutas = [r for lista in (archivos or {}).values() for r in (lista or []) if r]
+            if not rutas:
+                return {"ok": False, "error": "Selecciona al menos un archivo para procesar."}
+            if modo_actualizacion and not ruta_base_anterior:
+                return {"ok": False, "error": "En modo actualización debes seleccionar el reporte base del mes anterior."}
+            from src.services.base.processing_orchestrator_service import ProcessingOrchestratorService
+            from src.services.base.file_handler_service import FileHandlerService
+
+            self._emit(proceso, "Iniciando proceso...", 0)
+            resultado = ProcessingOrchestratorService(
+                progress_callback=lambda msg, pct: self._emit(proceso, msg, pct)
+            ).execute_processing(
+                file_paths=rutas,
+                update_mode=bool(modo_actualizacion),
+                base_report_path=ruta_base_anterior or None,
+                start_date=fecha_inicio or None,
+                end_date=fecha_fin or None,
+            )
+
+            self._emit(proceso, "Elige dónde guardar el reporte...", 90)
+            destino = self._pedir_ruta_guardado("Reporte_Base.xlsx")
+            if not destino:
+                self._emit(proceso, "Guardado cancelado.", 0)
+                return {"ok": False, "cancelado": True}
+
+            self._emit(proceso, "Guardando archivo...", 95)
+            FileHandlerService().save_report_to_excel(destino, resultado)
+            self._emit(proceso, "Reporte generado.", 100)
+            nombres = {"reporte_final": "Reporte Final", "reporte_negativos": "Negativos",
+                       "reporte_correcciones": "Correcciones"}
+            hojas = {nombres.get(k, k): {"filas": int(len(df)) if df is not None else 0, "en_consultas": 0}
+                     for k, df in resultado.items()}
+            return {"ok": True, "ruta": destino, "hojas": hojas}
+
+        return self._run(proceso, trabajo)
+
+    def generar_novedades(self, datos):
+        """Reporte Novedades. 'datos' trae las rutas y opciones de la página."""
+        proceso = "novedades"
+        datos = datos or {}
+
+        def trabajo():
+            from src.services.novedades.reporte_general_service import ReporteGeneralNovedadesService
+            self._emit(proceso, "Iniciando proceso...", 0)
+            servicio = ReporteGeneralNovedadesService(
+                progress=lambda msg, pct: self._emit(proceso, msg, pct))
+            resultado = servicio.generar(
+                rutas_novedades=datos.get("novedades") or [],
+                ruta_base=datos.get("base") or "",
+                rutas_analisis=datos.get("analisis") or [],
+                rutas_r91=datos.get("r91") or [],
+                ruta_usuarios=datos.get("usuarios") or [],
+                rutas_call_center=datos.get("call_center") or [],
+                calcular_nomina=bool(datos.get("calcular_nomina")),
+                ruta_nomina=datos.get("nomina") or "",
+                pedir_ruta_salida=self._pedir_ruta_guardado,
+            )
+            if resultado is None:
+                self._emit(proceso, "Guardado cancelado.", 0)
+                return {"ok": False, "cancelado": True}
+            return {"ok": True, "ruta": resultado["ruta"],
+                    "hojas": {k: {"filas": int(v), "en_consultas": 0} for k, v in resultado["hojas"].items()}}
+
+        return self._run(proceso, trabajo)
+
+
+def _tipo_base_mensual(nombre_archivo):
+    """Tipo que Base Mensual detecta por el nombre del archivo (o None)."""
+    try:
+        from src.models.base_model import configuracion
+        from src.services.base.dataloader_service import DataLoaderService
+        return DataLoaderService(configuracion)._get_file_type(nombre_archivo)
+    except Exception:  # noqa: BLE001 - la detección es solo informativa
+        logger.debug("No se pudo detectar el tipo de %s", nombre_archivo, exc_info=True)
+        return None
 
 
 def frontend_entry() -> str:

@@ -2,15 +2,23 @@ import { useEffect, useState } from "react";
 import { Building2, CalendarRange, HandCoins, ShieldCheck } from "lucide-react";
 import { Sidebar, type NavItem } from "./components/Sidebar";
 import { ConveniosAnticipos } from "./pages/ConveniosAnticipos";
+import { BaseMensual } from "./pages/BaseMensual";
 import { Proximamente } from "./pages/Proximamente";
 import { esVistaPrevia, getApi } from "./lib/api";
 
 const NAV: NavItem[] = [
   { key: "convenios", label: "Convenios y Anticipos", icon: HandCoins, disponible: true },
-  { key: "base_mensual", label: "Base Mensual", icon: CalendarRange, disponible: false },
+  { key: "base_mensual", label: "Base Mensual", icon: CalendarRange, disponible: true },
   { key: "centrales", label: "Centrales de Riesgo", icon: ShieldCheck, disponible: false },
   { key: "ecollect", label: "Ecollect", icon: Building2, disponible: false },
 ];
+
+// Páginas ya migradas. Se dejan montadas aunque no estén visibles, para que
+// cambiar de módulo no pierda los archivos elegidos ni un proceso en curso.
+const PAGINAS: Record<string, () => React.JSX.Element> = {
+  convenios: ConveniosAnticipos,
+  base_mensual: BaseMensual,
+};
 
 const SUBTITULOS: Record<string, string> = {
   convenios: "Genera los reportes de pagos por convenio y de anticipos.",
@@ -23,6 +31,12 @@ export default function App() {
   const [activo, setActivo] = useState("convenios");
   const [version, setVersion] = useState("");
   const [preview, setPreview] = useState(false);
+  const [visitados, setVisitados] = useState<string[]>(["convenios"]);
+
+  function seleccionar(key: string) {
+    setActivo(key);
+    setVisitados((v) => (v.includes(key) ? v : [...v, key]));
+  }
 
   useEffect(() => {
     getApi()
@@ -37,7 +51,7 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      <Sidebar items={NAV} activo={activo} onSelect={setActivo} version={version} />
+      <Sidebar items={NAV} activo={activo} onSelect={seleccionar} version={version} />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-10 py-9">
           <header className="mb-8 flex items-end justify-between">
@@ -51,7 +65,17 @@ export default function App() {
               </span>
             )}
           </header>
-          {item.disponible ? <ConveniosAnticipos /> : <Proximamente modulo={item.label} />}
+          {visitados
+            .filter((k) => PAGINAS[k])
+            .map((k) => {
+              const Pagina = PAGINAS[k];
+              return (
+                <div key={k} hidden={k !== activo}>
+                  <Pagina />
+                </div>
+              );
+            })}
+          {!item.disponible && <Proximamente modulo={item.label} />}
         </div>
       </main>
     </div>

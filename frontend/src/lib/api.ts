@@ -4,6 +4,20 @@
 
 export type ArchivoSeleccionado = { ruta: string; nombre: string };
 
+/** 'tipo' = tipo de Base Mensual que la app reconoce por el NOMBRE (null si no lo reconoce). */
+export type ArchivoTipado = ArchivoSeleccionado & { tipo: string | null };
+
+export type DatosNovedades = {
+  base: string;
+  novedades: string[];
+  analisis: string[];
+  r91: string[];
+  usuarios: string[];
+  call_center: string[];
+  calcular_nomina: boolean;
+  nomina: string;
+};
+
 export type ResumenHoja = { filas: number; en_consultas: number };
 
 export type ResultadoProceso =
@@ -19,8 +33,17 @@ export type EventoProgreso = {
 export interface ReportesApi {
   info(): Promise<{ version: string; log_dir: string }>;
   seleccionar_excel(): Promise<ArchivoSeleccionado | null>;
+  seleccionar_archivos(multiple: boolean): Promise<ArchivoTipado[]>;
   generar_convenios(ruta: string): Promise<ResultadoProceso>;
   generar_anticipos(ruta: string): Promise<ResultadoProceso>;
+  generar_base_mensual(
+    archivos: Record<string, string[]>,
+    modo_actualizacion: boolean,
+    ruta_base_anterior: string | null,
+    fecha_inicio: string | null,
+    fecha_fin: string | null,
+  ): Promise<ResultadoProceso>;
+  generar_novedades(datos: DatosNovedades): Promise<ResultadoProceso>;
   abrir_archivo(ruta: string): Promise<boolean>;
   abrir_carpeta(ruta: string): Promise<boolean>;
 }
@@ -95,6 +118,32 @@ const mockApi: ReportesApi = {
           "SIN CARTERA": { filas: 8, en_consultas: 0 },
         })
       : Promise.resolve({ ok: false, error: "Selecciona el archivo base." }),
+  seleccionar_archivos: async (multiple) => {
+    const ejemplos = ["R91 ARPESOD.xlsx", "R91 FINANSUENOS.xlsx", "ANALISIS ARP.xlsx"];
+    const nombres = multiple ? ejemplos.slice(0, 2) : [ejemplos[0]];
+    return nombres.map((nombre) => ({ ruta: `C:\\Datos\\${nombre}`, nombre, tipo: tipoSimulado(nombre) }));
+  },
+  generar_base_mensual: (archivos) =>
+    Object.values(archivos).some((l) => l.length)
+      ? simularProceso("base_mensual", {
+          "Reporte Final": { filas: 48210, en_consultas: 0 },
+          Negativos: { filas: 37, en_consultas: 0 },
+          Correcciones: { filas: 112, en_consultas: 0 },
+        })
+      : Promise.resolve({ ok: false, error: "Selecciona al menos un archivo para procesar." }),
+  generar_novedades: () =>
+    simularProceso("novedades", {
+      Analisis_de_Cartera: { filas: 48210, en_consultas: 0 },
+      Detalle_Novedades: { filas: 9314, en_consultas: 0 },
+      Reporte_Franjas: { filas: 64, en_consultas: 0 },
+    }),
   abrir_archivo: async () => true,
   abrir_carpeta: async () => true,
 };
+
+function tipoSimulado(nombre: string): string | null {
+  const n = nombre.toUpperCase();
+  for (const t of ["R91", "ANALISIS", "VENCIMIENTOS", "R03", "SC04", "FNZ001", "FNZ003", "CRTMPCONSULTA1"])
+    if (n.includes(t)) return t;
+  return null;
+}
