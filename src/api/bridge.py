@@ -24,6 +24,8 @@ logger = logging.getLogger(__name__)
 
 APP_VERSION = "2.0.0"
 EXCEL_TYPES = ("Archivos de Excel (*.xlsx;*.xlsm;*.xls)",)
+# MOTIVO (seguridad): abrir_archivo solo abre reportes, no programas ni scripts.
+EXTENSIONES_ABRIBLES = {".xlsx", ".xlsm", ".xls", ".txt", ".csv"}
 TXT_TYPES = ("Archivos de texto (*.txt)", "Todos los archivos (*.*)")
 TIPOS_DIALOGO = {"excel": EXCEL_TYPES, "txt": TXT_TYPES}
 
@@ -145,10 +147,14 @@ class ReportesApi:
                 for r in rutas]
 
     def abrir_archivo(self, ruta):
-        if ruta and os.path.exists(ruta):
-            os.startfile(ruta)  # noqa: S606 - abre el Excel generado
-            return True
-        return False
+        """Abre un reporte generado. Solo Excel/texto: nunca ejecutables."""
+        if not ruta or not os.path.isfile(ruta):
+            return False
+        if Path(ruta).suffix.lower() not in EXTENSIONES_ABRIBLES:
+            logger.warning("abrir_archivo rechazado (extensión no permitida): %s", ruta)
+            return False
+        os.startfile(ruta)  # noqa: S606 - abre el reporte generado
+        return True
 
     def abrir_carpeta(self, ruta):
         if not ruta:
