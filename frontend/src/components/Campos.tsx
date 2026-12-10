@@ -23,16 +23,32 @@ type CampoArchivoProps = {
   multiple?: boolean;
   requerido?: boolean;
   disabled?: boolean;
+  /** 'txt' abre el diálogo filtrando archivos de texto (por defecto, Excel). */
+  formato?: "excel" | "txt";
   /** Aviso por archivo (por ejemplo, nombre no reconocido). */
   avisoDe?: (a: ArchivoTipado) => string | null;
 };
 
-export function CampoArchivo({ etiqueta, archivos, onChange, multiple, requerido, disabled, avisoDe }: CampoArchivoProps) {
+export function CampoArchivo({
+  etiqueta,
+  archivos,
+  onChange,
+  multiple,
+  requerido,
+  disabled,
+  formato = "excel",
+  avisoDe,
+}: CampoArchivoProps) {
   const avisos = avisoDe ? archivos.map(avisoDe).filter((a): a is string => !!a) : [];
   const cargado = archivos.length > 0;
 
   async function elegir() {
     const api = await getApi();
+    if (formato === "txt") {
+      const elegido = await api.seleccionar_archivo("txt");
+      if (elegido) onChange([{ ...elegido, tipo: null }]);
+      return;
+    }
     const elegidos = await api.seleccionar_archivos(!!multiple);
     if (elegidos.length) onChange(elegidos);
   }

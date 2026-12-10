@@ -21,7 +21,7 @@ export type DatosNovedades = {
 export type ResumenHoja = { filas: number; en_consultas: number };
 
 export type ResultadoProceso =
-  | { ok: true; ruta: string; hojas: Record<string, ResumenHoja> }
+  | { ok: true; ruta: string; hojas: Record<string, ResumenHoja>; notas?: string[]; advertencia?: string }
   | { ok: false; cancelado?: boolean; error?: string; log_dir?: string };
 
 export type EventoProgreso = {
@@ -33,6 +33,7 @@ export type EventoProgreso = {
 export interface ReportesApi {
   info(): Promise<{ version: string; log_dir: string }>;
   seleccionar_excel(): Promise<ArchivoSeleccionado | null>;
+  seleccionar_archivo(tipo: "excel" | "txt"): Promise<ArchivoSeleccionado | null>;
   seleccionar_archivos(multiple: boolean): Promise<ArchivoTipado[]>;
   generar_convenios(ruta: string): Promise<ResultadoProceso>;
   generar_anticipos(ruta: string): Promise<ResultadoProceso>;
@@ -44,6 +45,12 @@ export interface ReportesApi {
     fecha_fin: string | null,
   ): Promise<ResultadoProceso>;
   generar_novedades(datos: DatosNovedades): Promise<ResultadoProceso>;
+  generar_centrales(
+    central: "datacredito" | "cifin",
+    empresa: "arpesod" | "finansueños",
+    ruta_plano: string,
+    ruta_correcciones: string,
+  ): Promise<ResultadoProceso>;
   abrir_archivo(ruta: string): Promise<boolean>;
   abrir_carpeta(ruta: string): Promise<boolean>;
 }
@@ -137,6 +144,14 @@ const mockApi: ReportesApi = {
       Detalle_Novedades: { filas: 9314, en_consultas: 0 },
       Reporte_Franjas: { filas: 64, en_consultas: 0 },
     }),
+  seleccionar_archivo: async (tipo) => {
+    const nombre = tipo === "txt" ? "PLANO_NOVIEMBRE.txt" : "Correcciones.xlsx";
+    return { ruta: `C:\\Datos\\${nombre}`, nombre };
+  },
+  generar_centrales: async (central, empresa) => {
+    const r = await simularProceso(`${central}_${empresa}`, { Registros: { filas: 23418, en_consultas: 0 } });
+    return r.ok ? { ...r, notas: ["El archivo de correcciones se actualiza; respaldo previo en: C:\\Datos\\Correcciones.xlsx.bak"] } : r;
+  },
   abrir_archivo: async () => true,
   abrir_carpeta: async () => true,
 };

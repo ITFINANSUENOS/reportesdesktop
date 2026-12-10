@@ -3,13 +3,14 @@ import { Building2, CalendarRange, HandCoins, ShieldCheck } from "lucide-react";
 import { Sidebar, type NavItem } from "./components/Sidebar";
 import { ConveniosAnticipos } from "./pages/ConveniosAnticipos";
 import { BaseMensual } from "./pages/BaseMensual";
+import { Centrales } from "./pages/Centrales";
 import { Proximamente } from "./pages/Proximamente";
 import { esVistaPrevia, getApi } from "./lib/api";
 
 const NAV: NavItem[] = [
   { key: "convenios", label: "Convenios y Anticipos", icon: HandCoins, disponible: true },
   { key: "base_mensual", label: "Base Mensual", icon: CalendarRange, disponible: true },
-  { key: "centrales", label: "Centrales de Riesgo", icon: ShieldCheck, disponible: false },
+  { key: "centrales", label: "Centrales de Riesgo", icon: ShieldCheck, disponible: true },
   { key: "ecollect", label: "Ecollect", icon: Building2, disponible: false },
 ];
 
@@ -18,6 +19,7 @@ const NAV: NavItem[] = [
 const PAGINAS: Record<string, () => React.JSX.Element> = {
   convenios: ConveniosAnticipos,
   base_mensual: BaseMensual,
+  centrales: Centrales,
 };
 
 const SUBTITULOS: Record<string, string> = {

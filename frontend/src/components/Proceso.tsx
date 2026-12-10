@@ -133,6 +133,16 @@ function Resultado({ resultado }: { resultado: Extract<ResultadoProceso, { ok: t
           </div>
         ))}
       </div>
+      {resultado.advertencia && (
+        <p className="selectable mt-3 flex gap-2 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+          <AlertTriangle className="mt-px size-3.5 shrink-0" /> {resultado.advertencia}
+        </p>
+      )}
+      {resultado.notas?.map((n) => (
+        <p key={n} className="selectable mt-2 text-[11px] text-muted">
+          {n}
+        </p>
+      ))}
       <div className="mt-3 flex gap-2">
         <BotonSecundario icon={ExternalLink} onClick={() => abrir("abrir_archivo")}>
           Abrir reporte

@@ -24,6 +24,8 @@ logger = logging.getLogger(__name__)
 
 APP_VERSION = "2.0.0-prototipo"
 EXCEL_TYPES = ("Archivos de Excel (*.xlsx;*.xlsm;*.xls)",)
+TXT_TYPES = ("Archivos de texto (*.txt)", "Todos los archivos (*.*)")
+TIPOS_DIALOGO = {"excel": EXCEL_TYPES, "txt": TXT_TYPES}
 
 
 class _Dialogs:
@@ -121,6 +123,11 @@ class ReportesApi:
         if not ruta:
             return None
         return {"ruta": ruta, "nombre": Path(ruta).name}
+
+    def seleccionar_archivo(self, tipo="excel"):
+        """Un archivo del tipo indicado ('excel' o 'txt'). {ruta, nombre} o None."""
+        ruta = self._dialogs.open_file(TIPOS_DIALOGO.get(tipo, EXCEL_TYPES))
+        return {"ruta": ruta, "nombre": Path(ruta).name} if ruta else None
 
     def seleccionar_archivos(self, multiple=False):
         """Diálogo nativo (uno o varios). Devuelve [{ruta, nombre, tipo}].
@@ -291,6 +298,80 @@ class ReportesApi:
                     "hojas": {k: {"filas": int(v), "en_consultas": 0} for k, v in resultado["hojas"].items()}}
 
         return self._run(proceso, trabajo)
+
+
+    # ------------------------------------------------------ Centrales de riesgo
+    def generar_centrales(self, central, empresa, ruta_plano, ruta_correcciones):
+        """Datacrédito o CIFIN para ARPESOD o FINANSUEÑOS.
+
+        Reutiliza el '_procesar' de los controladores actuales (no tocan la
+        interfaz salvo la 'vista', que aquí es un adaptador que envía el progreso
+        a React). Igual que en la app actual: se pide dónde guardar, se respalda
+        el Excel de correcciones (.bak, porque el servicio lo actualiza en sitio)
+        y luego se procesa.
+        """
+        central = (central or "").lower()
+        empresa = (empresa or "").lower()
+        proceso = f"{central}_{empresa}"
+
+        def trabajo():
+            if central not in ("datacredito", "cifin"):
+                return {"ok": False, "error": f"Central no válida: {central}"}
+            if empresa not in ("arpesod", "finansueños"):
+                return {"ok": False, "error": f"Empresa no válida: {empresa}"}
+            if not ruta_plano or not ruta_correcciones:
+                return {"ok": False, "error": "Selecciona el archivo plano y el archivo de correcciones."}
+            for ruta in (ruta_plano, ruta_correcciones):
+                if not os.path.isfile(ruta):
+                    return {"ok": False, "error": f"No se encontró el archivo: {ruta}"}
+
+            nombre = "Datacredito" if central == "datacredito" else "CIFIN"
+            destino = self._pedir_ruta_guardado(f"Reporte_{nombre}_{empresa.upper()}.xlsx")
+            if not destino:
+                return {"ok": False, "cancelado": True}
+
+            from src.utils.file_utils import backup_file
+            respaldo = backup_file(ruta_correcciones)
+            self._emit(proceso, f"Iniciando proceso {nombre}...", 5)
+
+            if central == "datacredito":
+                from src.controllers.datacredito_controller import DataCreditoController
+                controlador = DataCreditoController()
+            else:
+                from src.controllers.cifin_contoller import CifinController
+                controlador = CifinController()
+            controlador.set_empresa_actual(empresa)
+            controlador._procesar(_VistaProgreso(self, proceso), ruta_plano, ruta_correcciones, destino)
+
+            df = controlador.model.df
+            filas = int(len(df)) if df is not None else 0
+            self._emit(proceso, "Reporte generado.", 100)
+            resultado = {"ok": True, "ruta": destino,
+                         "hojas": {"Registros": {"filas": filas, "en_consultas": 0}},
+                         "notas": []}
+            if respaldo:
+                resultado["notas"].append(
+                    f"El archivo de correcciones se actualiza; respaldo previo en: {respaldo}")
+            if filas == 0:
+                resultado["advertencia"] = ("El reporte quedó vacío (0 registros). Revisa que el "
+                                            "archivo plano sea el correcto para esta empresa.")
+            return resultado
+
+        return self._run(proceso, trabajo)
+
+
+class _VistaProgreso:
+    """Imita la vista tkinter que esperan los controladores de centrales."""
+
+    def __init__(self, api, proceso):
+        self._api, self._proceso, self._pct = api, proceso, 5
+
+    def update_status(self, mensaje):
+        self._api._emit(self._proceso, mensaje, self._pct)
+
+    def report_progress(self, porcentaje):
+        self._pct = porcentaje
+        self._api._emit(self._proceso, "Procesando...", porcentaje)
 
 
 def _tipo_base_mensual(nombre_archivo):
