@@ -1,0 +1,59 @@
+import { useEffect, useState } from "react";
+import { Building2, CalendarRange, HandCoins, ShieldCheck } from "lucide-react";
+import { Sidebar, type NavItem } from "./components/Sidebar";
+import { ConveniosAnticipos } from "./pages/ConveniosAnticipos";
+import { Proximamente } from "./pages/Proximamente";
+import { esVistaPrevia, getApi } from "./lib/api";
+
+const NAV: NavItem[] = [
+  { key: "convenios", label: "Convenios y Anticipos", icon: HandCoins, disponible: true },
+  { key: "base_mensual", label: "Base Mensual", icon: CalendarRange, disponible: false },
+  { key: "centrales", label: "Centrales de Riesgo", icon: ShieldCheck, disponible: false },
+  { key: "ecollect", label: "Ecollect", icon: Building2, disponible: false },
+];
+
+const SUBTITULOS: Record<string, string> = {
+  convenios: "Genera los reportes de pagos por convenio y de anticipos.",
+  base_mensual: "Reporte base y reporte de novedades.",
+  centrales: "Datacrédito y CIFIN para Arpesod y Finansueños.",
+  ecollect: "Planos de cartera y usuarios para Ecollect.",
+};
+
+export default function App() {
+  const [activo, setActivo] = useState("convenios");
+  const [version, setVersion] = useState("");
+  const [preview, setPreview] = useState(false);
+
+  useEffect(() => {
+    getApi()
+      .then((api) => api.info())
+      .then((i) => {
+        setVersion(i.version);
+        setPreview(esVistaPrevia());
+      });
+  }, []);
+
+  const item = NAV.find((n) => n.key === activo)!;
+
+  return (
+    <div className="flex h-full">
+      <Sidebar items={NAV} activo={activo} onSelect={setActivo} version={version} />
+      <main className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-6xl px-10 py-9">
+          <header className="mb-8 flex items-end justify-between">
+            <div>
+              <h1 className="font-display text-[28px] font-semibold tracking-tight">{item.label}</h1>
+              <p className="mt-1 text-sm text-muted">{SUBTITULOS[activo]}</p>
+            </div>
+            {preview && (
+              <span className="rounded-full bg-warn-soft px-3 py-1 text-xs font-medium text-warn">
+                Vista previa (datos simulados)
+              </span>
+            )}
+          </header>
+          {item.disponible ? <ConveniosAnticipos /> : <Proximamente modulo={item.label} />}
+        </div>
+      </main>
+    </div>
+  );
+}

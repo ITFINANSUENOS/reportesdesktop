@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* Paleta de la app (misma identidad que la versión customtkinter). */
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+
+  --color-canvas: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f1f5fa;
+  --color-line: #e2e8f0;
+  --color-ink: #1c2437;
+  --color-muted: #5b6b84;
+
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-soft: #e1ebfd;
+
+  --color-sidebar: #121a36;
+  --color-sidebar-hover: #1e2a52;
+  --color-sidebar-active: #2a3a78;
+  --color-sidebar-text: #e7ecf9;
+  --color-sidebar-dim: #7c89b3;
+
+  --color-ok: #16a34a;
+  --color-ok-soft: #e4f5ea;
+  --color-bad: #dc2626;
+  --color-bad-soft: #fcecec;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* App de escritorio: sin selección accidental de textos de la interfaz. */
+  user-select: none;
+}
+
+.selectable {
+  user-select: text;
+}
+
+@keyframes progress-stripes {
+  from { background-position: 1rem 0; }
+  to { background-position: 0 0; }
+}
+
+.progress-active {
+  background-image: linear-gradient(
+    45deg,
+    rgb(255 255 255 / 0.18) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgb(255 255 255 / 0.18) 50%,
+    rgb(255 255 255 / 0.18) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 1rem 1rem;
+  animation: progress-stripes 0.8s linear infinite;
+}
