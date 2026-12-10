@@ -22,7 +22,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "2.0.0-prototipo"
+APP_VERSION = "2.0.0"
 EXCEL_TYPES = ("Archivos de Excel (*.xlsx;*.xlsm;*.xls)",)
 TXT_TYPES = ("Archivos de texto (*.txt)", "Todos los archivos (*.*)")
 TIPOS_DIALOGO = {"excel": EXCEL_TYPES, "txt": TXT_TYPES}

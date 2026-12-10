@@ -15,8 +15,14 @@ python-Levenshtein
 customtkinter
 darkdetect
 
+# --- Interfaz nueva 2.x (React + pywebview; usa WebView2 de Windows) ---
+pywebview
+
 # --- Solo para COMPILAR el .exe (no necesario en las PC destino) ---
 # pyinstaller
+#
+# --- Solo para compilar la interfaz 2.x (PC de compilacion) ---
+# Node.js (para 'npm run build' en frontend/; lo ejecuta build_web.py)
 #
 # --- Solo para generar el INSTALADOR (PC de compilacion) ---
 # Inno Setup 6 (winget install JRSoftware.InnoSetup)
