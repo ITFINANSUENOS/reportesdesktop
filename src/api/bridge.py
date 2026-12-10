@@ -51,6 +51,10 @@ class _Dialogs:
             webview.FileDialog.SAVE, save_filename=suggested_name, file_types=file_types)
         return _first(result)
 
+    def pick_folder(self):
+        import webview
+        return _first(self._window.create_file_dialog(webview.FileDialog.FOLDER))
+
 
 def _first(result):
     """pywebview devuelve str, tupla/lista o None según el diálogo y la versión."""
@@ -358,6 +362,47 @@ class ReportesApi:
             return resultado
 
         return self._run(proceso, trabajo)
+
+
+    # ------------------------------------------------------------- Ecollect
+    def _ecollect(self, proceso, ejecutar, faltan=None):
+        """Valida, pide la carpeta destino (se crea 'planos-ecollect' dentro) y ejecuta."""
+        def trabajo():
+            if faltan:
+                return {"ok": False, "error": faltan}
+            base_dir = self._dialogs.pick_folder()
+            if not base_dir:
+                return {"ok": False, "cancelado": True}
+            from src.services.ecollect.procesos_web_service import EcollectProcesosService
+            servicio = EcollectProcesosService(progress=lambda msg, pct: self._emit(proceso, msg, pct))
+            self._emit(proceso, "Iniciando proceso...", 0)
+            r = ejecutar(servicio, base_dir)
+            notas = []
+            if "clientes_nuevos" in r:
+                notas.append(f"Usuarios encontrados: {r['usuarios_totales']}. Clientes nuevos: {r['clientes_nuevos']}.")
+                notas.append("El archivo de usuarios cargados (maestro) se actualizó; respaldo previo en .bak."
+                             if r["maestro_actualizado"] else
+                             "No hubo clientes nuevos: el maestro no se modificó y solo se generó el plano de cartera.")
+            resultado = {"ok": True, "ruta": r["carpeta"], "es_carpeta": True,
+                         "hojas": {a["nombre"]: {"filas": int(a["filas"]), "en_consultas": 0} for a in r["archivos"]},
+                         "notas": notas}
+            if r["advertencias"]:
+                resultado["advertencia"] = " ".join(r["advertencias"])
+            return resultado
+        return self._run(proceso, trabajo)
+
+    def generar_ecollect_clientes(self, vencimientos, ventas, maestro):
+        """Planos de clientes: cartera + usuarios nuevos (actualiza el maestro)."""
+        faltan = [n for n, v in (("Vencimientos", vencimientos), ("Ventas", ventas),
+                                 ("Usuarios cargados", maestro)) if not v]
+        return self._ecollect("ecollect_clientes", lambda s, d: s.proceso_clientes(
+            list(vencimientos or []), ventas or "", maestro or "", d),
+            faltan=("Selecciona: " + ", ".join(faltan) + ".") if faltan else None)
+
+    def generar_ecollect_colaboradores(self, colaboradores):
+        """Planos de colaboradores (hojas CARTERA y USUARIOS)."""
+        return self._ecollect("ecollect_colaboradores", lambda s, d: s.proceso_colaboradores(colaboradores or "", d),
+                              faltan=None if colaboradores else "Selecciona el archivo de Colaboradores.")
 
 
 class _VistaProgreso:

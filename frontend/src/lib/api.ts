@@ -21,7 +21,7 @@ export type DatosNovedades = {
 export type ResumenHoja = { filas: number; en_consultas: number };
 
 export type ResultadoProceso =
-  | { ok: true; ruta: string; hojas: Record<string, ResumenHoja>; notas?: string[]; advertencia?: string }
+  | { ok: true; ruta: string; hojas: Record<string, ResumenHoja>; notas?: string[]; advertencia?: string; es_carpeta?: boolean }
   | { ok: false; cancelado?: boolean; error?: string; log_dir?: string };
 
 export type EventoProgreso = {
@@ -51,6 +51,8 @@ export interface ReportesApi {
     ruta_plano: string,
     ruta_correcciones: string,
   ): Promise<ResultadoProceso>;
+  generar_ecollect_clientes(vencimientos: string[], ventas: string, maestro: string): Promise<ResultadoProceso>;
+  generar_ecollect_colaboradores(colaboradores: string): Promise<ResultadoProceso>;
   abrir_archivo(ruta: string): Promise<boolean>;
   abrir_carpeta(ruta: string): Promise<boolean>;
 }
@@ -151,6 +153,31 @@ const mockApi: ReportesApi = {
   generar_centrales: async (central, empresa) => {
     const r = await simularProceso(`${central}_${empresa}`, { Registros: { filas: 23418, en_consultas: 0 } });
     return r.ok ? { ...r, notas: ["El archivo de correcciones se actualiza; respaldo previo en: C:\\Datos\\Correcciones.xlsx.bak"] } : r;
+  },
+  generar_ecollect_clientes: async () => {
+    const r = await simularProceso("ecollect_clientes", {
+      "carga_cartera_20261210_10791 CLIENTES .txt": { filas: 18342, en_consultas: 0 },
+      "reporte_nuevos_clientes_20261210.xlsx": { filas: 214, en_consultas: 0 },
+      "USU10791_20261210 CLIENTES NUEVOS.txt": { filas: 214, en_consultas: 0 },
+    });
+    return r.ok
+      ? {
+          ...r,
+          ruta: "C:\\Reportes\\planos-ecollect",
+          es_carpeta: true,
+          notas: [
+            "Usuarios encontrados: 9120. Clientes nuevos: 214.",
+            "El archivo de usuarios cargados (maestro) se actualizó; respaldo previo en .bak.",
+          ],
+        }
+      : r;
+  },
+  generar_ecollect_colaboradores: async () => {
+    const r = await simularProceso("ecollect_colaboradores", {
+      "carga_cartera_20261210_10791 COLAB.txt": { filas: 86, en_consultas: 0 },
+      "USU10791_20261210 COLAB.txt": { filas: 41, en_consultas: 0 },
+    });
+    return r.ok ? { ...r, ruta: "C:\\Reportes\\planos-ecollect", es_carpeta: true } : r;
   },
   abrir_archivo: async () => true,
   abrir_carpeta: async () => true,

@@ -4,6 +4,7 @@ import { Sidebar, type NavItem } from "./components/Sidebar";
 import { ConveniosAnticipos } from "./pages/ConveniosAnticipos";
 import { BaseMensual } from "./pages/BaseMensual";
 import { Centrales } from "./pages/Centrales";
+import { Ecollect } from "./pages/Ecollect";
 import { Proximamente } from "./pages/Proximamente";
 import { esVistaPrevia, getApi } from "./lib/api";
 
@@ -11,7 +12,7 @@ const NAV: NavItem[] = [
   { key: "convenios", label: "Convenios y Anticipos", icon: HandCoins, disponible: true },
   { key: "base_mensual", label: "Base Mensual", icon: CalendarRange, disponible: true },
   { key: "centrales", label: "Centrales de Riesgo", icon: ShieldCheck, disponible: true },
-  { key: "ecollect", label: "Ecollect", icon: Building2, disponible: false },
+  { key: "ecollect", label: "Ecollect", icon: Building2, disponible: true },
 ];
 
 // Páginas ya migradas. Se dejan montadas aunque no estén visibles, para que
@@ -20,6 +21,7 @@ const PAGINAS: Record<string, () => React.JSX.Element> = {
   convenios: ConveniosAnticipos,
   base_mensual: BaseMensual,
   centrales: Centrales,
+  ecollect: Ecollect,
 };
 
 const SUBTITULOS: Record<string, string> = {

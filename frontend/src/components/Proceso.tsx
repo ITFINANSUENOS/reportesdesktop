@@ -117,22 +117,35 @@ function Resultado({ resultado }: { resultado: Extract<ResultadoProceso, { ok: t
   return (
     <div className="rounded-xl border border-ok/25 bg-ok-soft/60 p-4">
       <div className="flex items-center gap-2 text-sm font-semibold text-ok">
-        <CheckCircle2 className="size-4" /> Reporte generado
+        <CheckCircle2 className="size-4" /> {resultado.es_carpeta ? "Archivos generados" : "Reporte generado"}
       </div>
       <p className="selectable mt-1 truncate text-xs text-muted" title={resultado.ruta}>
         {resultado.ruta}
       </p>
-      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
-        {hojas.map(([nombre, r]) => (
-          <div key={nombre} className="rounded-lg bg-surface px-3 py-2">
-            <p className="truncate text-[11px] font-medium uppercase tracking-wide text-muted" title={nombre}>
-              {nombre.replaceAll("_", " ")}
-            </p>
-            <p className="font-display text-lg font-semibold tabular-nums">{formato.format(r.filas)}</p>
-            <p className="text-[11px] text-muted">{r.en_consultas > 0 ? `${r.en_consultas} en consultas` : "filas"}</p>
-          </div>
-        ))}
-      </div>
+      {resultado.es_carpeta ? (
+        <ul className="mt-3 divide-y divide-line/70 rounded-lg bg-surface">
+          {hojas.map(([nombre, r]) => (
+            <li key={nombre} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+              <span className="selectable truncate font-medium" title={nombre}>
+                {nombre}
+              </span>
+              <span className="shrink-0 tabular-nums text-muted">{formato.format(r.filas)} registros</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
+          {hojas.map(([nombre, r]) => (
+            <div key={nombre} className="rounded-lg bg-surface px-3 py-2">
+              <p className="truncate text-[11px] font-medium uppercase tracking-wide text-muted" title={nombre}>
+                {nombre.replaceAll("_", " ")}
+              </p>
+              <p className="font-display text-lg font-semibold tabular-nums">{formato.format(r.filas)}</p>
+              <p className="text-[11px] text-muted">{r.en_consultas > 0 ? `${r.en_consultas} en consultas` : "filas"}</p>
+            </div>
+          ))}
+        </div>
+      )}
       {resultado.advertencia && (
         <p className="selectable mt-3 flex gap-2 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
           <AlertTriangle className="mt-px size-3.5 shrink-0" /> {resultado.advertencia}
@@ -144,12 +157,20 @@ function Resultado({ resultado }: { resultado: Extract<ResultadoProceso, { ok: t
         </p>
       ))}
       <div className="mt-3 flex gap-2">
-        <BotonSecundario icon={ExternalLink} onClick={() => abrir("abrir_archivo")}>
-          Abrir reporte
-        </BotonSecundario>
-        <BotonSecundario icon={FolderOpen} onClick={() => abrir("abrir_carpeta")}>
-          Mostrar en carpeta
-        </BotonSecundario>
+        {resultado.es_carpeta ? (
+          <BotonSecundario icon={FolderOpen} onClick={() => abrir("abrir_carpeta")}>
+            Abrir carpeta
+          </BotonSecundario>
+        ) : (
+          <>
+            <BotonSecundario icon={ExternalLink} onClick={() => abrir("abrir_archivo")}>
+              Abrir reporte
+            </BotonSecundario>
+            <BotonSecundario icon={FolderOpen} onClick={() => abrir("abrir_carpeta")}>
+              Mostrar en carpeta
+            </BotonSecundario>
+          </>
+        )}
       </div>
     </div>
   );
