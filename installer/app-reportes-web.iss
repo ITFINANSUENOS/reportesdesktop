@@ -17,7 +17,7 @@
 #define MyAppName "Reportes Financieros"
 #define MyAppPublisher "Departamento de Cartera"
 #define MyAppExeName "app-reportes-web.exe"
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.0.1"
 
 [Setup]
 ; AppId FIJO: si cambiara se crearían dos instalaciones paralelas.

@@ -22,7 +22,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.0.1"
 EXCEL_TYPES = ("Archivos de Excel (*.xlsx;*.xlsm;*.xls)",)
 # MOTIVO (seguridad): abrir_archivo solo abre reportes, no programas ni scripts.
 EXTENSIONES_ABRIBLES = {".xlsx", ".xlsm", ".xls", ".txt", ".csv"}
