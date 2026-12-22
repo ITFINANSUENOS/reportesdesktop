@@ -26,7 +26,8 @@ class ConveniosAnticiposView(ctk.CTkFrame):
             convenios_card,
             "Este proceso analiza y cruza la información de Bancolombia, Efecty y "
             "Ecollect para generar un reporte consolidado. Asegúrate de que el "
-            "archivo contenga las hojas requeridas.",
+            "archivo contenga las hojas requeridas. Si trae la hoja opcional "
+            "PAGOS WOMPI (mismas columnas que PAGOS EFECTY), sale también la hoja Wompi.",
         )
         file_field(convenios_card, "1. Archivo de convenios unificado (.xlsx)",
                    self.convenios_file_path, self._select_convenios_file)

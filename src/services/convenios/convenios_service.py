@@ -32,12 +32,16 @@ class ConveniosService:
 
         status_callback("Procesando pagos de Ecollect...", 80)
         df_ecollect = self.processor.process_payment_type(dfs, 'ecollect')
-        
-        return df_bancolombia, df_efecty, df_ecollect
+
+        # Hoja opcional PAGOS WOMPI (vacía si la base no la trae).
+        status_callback("Procesando pagos de Wompi...", 85)
+        df_wompi = self.processor.process_payment_type(dfs, 'wompi')
+
+        return df_bancolombia, df_efecty, df_ecollect, df_wompi
     
-    def save_report(self, output_path: str, df_bancolombia, df_efecty, df_ecollect):
+    def save_report(self, output_path: str, df_bancolombia, df_efecty, df_ecollect, df_wompi=None):
         """Delega la tarea de guardar el reporte al ReportWriter."""
-        self.writer.save_report(output_path, df_bancolombia, df_efecty, df_ecollect)
+        self.writer.save_report(output_path, df_bancolombia, df_efecty, df_ecollect, df_wompi)
 
     def validate_input_file(self, file_path: str) -> bool:
         """Delega la validación del archivo al DataLoader."""

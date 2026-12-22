@@ -8,7 +8,7 @@ export function ConveniosAnticipos() {
         <ReportCard
           proceso="convenios"
           titulo="Convenios"
-          descripcion="Cruza los pagos de Bancolombia, Efecty y Ecollect con la cartera."
+          descripcion="Cruza los pagos de Bancolombia, Efecty, Ecollect y Wompi con la cartera."
           icon={Landmark}
           hojasRequeridas={["CARTERA", "PAGOS BANCOLOMBIA", "PAGOS EFECTY", "PAGOS ECOLLECT", "..."]}
         />
@@ -25,7 +25,8 @@ export function ConveniosAnticipos() {
         <Info className="mt-0.5 size-4 shrink-0 text-accent" />
         <p>
           Si el Excel base trae la hoja <b className="text-ink">CONSULTAS</b>, los pagos cuya cédula aparece en el informe
-          de consultas se marcan con la nota <i>"CEDULA ESTA EN EL INFORME DE CONSULTAS"</i>.
+          de consultas se marcan con la nota <i>"CEDULA ESTA EN EL INFORME DE CONSULTAS"</i>. Si trae la hoja{" "}
+          <b className="text-ink">PAGOS WOMPI</b> (mismas columnas que PAGOS EFECTY), el reporte incluye la hoja Wompi.
         </p>
       </div>
     </div>

@@ -182,7 +182,7 @@ class MainWindow:
         meta = {k: v for k, v in self.NAV}
         self.header_title.configure(text=meta[key])
         subs = {
-            "convenios": "Cruce Bancolombia, Efecty, Ecollect y anticipos online",
+            "convenios": "Cruce Bancolombia, Efecty, Ecollect, Wompi y anticipos online",
             "base_mensual": "Reporte base y novedades / análisis mensual",
             "centrales": "Reportes Datacrédito y CIFIN - ARPESOD / FINANSUEÑOS",
             "ecollect": "Generación de planos de clientes y colaboradores",

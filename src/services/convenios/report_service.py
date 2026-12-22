@@ -178,9 +178,12 @@ class ReportWriter:
     ORANGE_HEADERS = {'Documento', 'Numero', 'Documento Cartera'}
 
     def save_report(self, output_path: str, df_bancolombia: pd.DataFrame, df_efecty: pd.DataFrame,
-                    df_ecollect: pd.DataFrame):
+                    df_ecollect: pd.DataFrame, df_wompi: pd.DataFrame = None):
         """Guarda un único Excel con una hoja por canal (estructura de plantilla)."""
-        if df_bancolombia.empty and df_efecty.empty and df_ecollect.empty:
+        # MOTIVO: Wompi es opcional (hoja PAGOS WOMPI); sin ella llega vacío.
+        if df_wompi is None:
+            df_wompi = pd.DataFrame()
+        if df_bancolombia.empty and df_efecty.empty and df_ecollect.empty and df_wompi.empty:
             raise ValueError("No se encontraron datos de pago para generar el reporte.")
 
         final_path = Path(output_path)
@@ -193,7 +196,8 @@ class ReportWriter:
         wrote_something = False
         for sheet_name, df in (("Bancolombia", df_bancolombia),
                                ("Efecty", df_efecty),
-                               ("Ecollect", df_ecollect)):
+                               ("Ecollect", df_ecollect),
+                               ("Wompi", df_wompi)):
             if df.empty:
                 # MOTIVO: hoy se omiten los canales sin datos (comportamiento previo).
                 continue
@@ -222,8 +226,9 @@ class ReportWriter:
         """Escribe una hoja con el orden/formato de la plantilla correspondiente."""
         # MOTIVO: Ecollect ahora usa SPEC_ECOLLECT (misma estructura que
         # Efecty) en vez de escribir el DataFrame crudo tal cual.
+        # MOTIVO: Wompi usa la misma estructura que Efecty (mismas columnas).
         spec = self.SPEC_BANCOLOMBIA if sheet_name == 'Bancolombia' else (
-            self.SPEC_EFECTY if sheet_name == 'Efecty' else self.SPEC_ECOLLECT)
+            self.SPEC_EFECTY if sheet_name in ('Efecty', 'Wompi') else self.SPEC_ECOLLECT)
 
         # (1) Reordenar/re-mapear columnas al orden objetivo (+ analíticas al final).
         out = self._build_ordered_frame(df, spec)
@@ -240,7 +245,7 @@ class ReportWriter:
             # MOTIVO: Ecollect usa WIDTH_ECOLLECT (= WIDTH_EFECTY) ahora que
             # comparte la misma estructura de columnas que Efecty.
             width_map = self.WIDTH_BANCOLOMBIA if sheet_name == 'Bancolombia' else (
-                self.WIDTH_EFECTY if sheet_name == 'Efecty' else self.WIDTH_ECOLLECT)
+                self.WIDTH_EFECTY if sheet_name in ('Efecty', 'Wompi') else self.WIDTH_ECOLLECT)
             ws.column_dimensions[cell.column_letter].width = width_map.get(header, 14.0)
 
         # (3) Datos (con fuente de plantilla, bordes y fechas dd/mm/yyyy)

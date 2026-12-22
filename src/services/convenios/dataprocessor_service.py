@@ -12,6 +12,7 @@ class DataProcessor:
     BANCOLOMBIA_SHEET_NAME = 'PAGOS BANCOLOMBIA'
     EFECTY_SHEET_NAME = 'PAGOS EFECTY'
     ECOLLECT_SHEET_NAME = 'PAGOS ECOLLECT'
+    WOMPI_SHEET_NAME = 'PAGOS WOMPI'
 
     def __init__(self, config: ConveniosConfig):
         self.config = config
@@ -26,6 +27,8 @@ class DataProcessor:
             payment_df_name = self.EFECTY_SHEET_NAME
         elif payment_type == 'ecollect':
             payment_df_name = self.ECOLLECT_SHEET_NAME
+        elif payment_type == 'wompi':
+            payment_df_name = self.WOMPI_SHEET_NAME
         else:
             logger.info(f"Tipo de pago desconocido: {payment_type}")
             return pd.DataFrame()
@@ -85,6 +88,7 @@ class DataProcessor:
         if payment_type == 'bancolombia': original_sheet_name = self.BANCOLOMBIA_SHEET_NAME
         elif payment_type == 'efecty': original_sheet_name = self.EFECTY_SHEET_NAME
         elif payment_type == 'ecollect': original_sheet_name = self.ECOLLECT_SHEET_NAME
+        elif payment_type == 'wompi': original_sheet_name = self.WOMPI_SHEET_NAME
         
         df.drop_duplicates(subset=list(dfs[original_sheet_name].columns), keep='first', inplace=True)
 

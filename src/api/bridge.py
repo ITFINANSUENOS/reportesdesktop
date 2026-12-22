@@ -170,7 +170,7 @@ class ReportesApi:
 
     # ------------------------------------------------------------ Convenios
     def generar_convenios(self, ruta_base):
-        """Genera el reporte de Convenios (Bancolombia, Efecty, Ecollect)."""
+        """Genera el reporte de Convenios (Bancolombia, Efecty, Ecollect y Wompi opcional)."""
         proceso = "convenios"
 
         def trabajo():
@@ -179,7 +179,7 @@ class ReportesApi:
             from src.services.convenios.convenios_service import ConveniosService
             service = ConveniosService()
             self._emit(proceso, "Iniciando proceso...", 0)
-            bancolombia, efecty, ecollect = service.generate_report(
+            bancolombia, efecty, ecollect, wompi = service.generate_report(
                 ruta_base, lambda msg, pct: self._emit(proceso, msg, pct))
 
             self._emit(proceso, "Elige dónde guardar el reporte...", 90)
@@ -189,18 +189,22 @@ class ReportesApi:
                 return {"ok": False, "cancelado": True}
 
             self._emit(proceso, "Guardando archivo formateado...", 95)
-            service.save_report(destino, bancolombia, efecty, ecollect)
+            service.save_report(destino, bancolombia, efecty, ecollect, wompi)
             self._emit(proceso, "Reporte generado.", 100)
 
             def _resumen(df):
                 marcadas = int((df["Observaciones"] != "").sum()) if "Observaciones" in df.columns else 0
                 return {"filas": int(len(df)), "en_consultas": marcadas}
 
-            return {"ok": True, "ruta": destino, "hojas": {
+            hojas = {
                 "Bancolombia": _resumen(bancolombia),
                 "Efecty": _resumen(efecty),
                 "Ecollect": _resumen(ecollect),
-            }}
+            }
+            # Wompi solo aparece si la base trae la hoja PAGOS WOMPI con pagos.
+            if not wompi.empty:
+                hojas["Wompi"] = _resumen(wompi)
+            return {"ok": True, "ruta": destino, "hojas": hojas}
 
         return self._run(proceso, trabajo)
 

@@ -26,8 +26,8 @@ class ConveniosController:
             # MOTIVO (progreso global): reinicia la barra única al iniciar.
             self.view.update_display("Iniciando proceso...", 0)
             # 1. Llamar al servicio para que genere los datos
-            # IMPORTANTE: Ahora recibimos 3 DataFrames
-            df_bancolombia, df_efecty, df_ecollect = self.service.generate_report(
+            # IMPORTANTE: recibimos 4 DataFrames (Wompi vacío si no hay hoja PAGOS WOMPI)
+            df_bancolombia, df_efecty, df_ecollect, df_wompi = self.service.generate_report(
                 input_path, 
                 self.view.update_display
             )
@@ -45,10 +45,10 @@ class ConveniosController:
             # 3. Llamar al servicio para que guarde los datos
             self.view.update_display("Guardando archivo formateado...", 95)
             
-            # Pasamos los 3 dataframes al método save_report
-            self.service.save_report(output_path, df_bancolombia, df_efecty, df_ecollect)
+            # Pasamos los 4 dataframes al método save_report
+            self.service.save_report(output_path, df_bancolombia, df_efecty, df_ecollect, df_wompi)
             
-            messagebox.showinfo("Éxito", f"Reporte Financiero (Bancolombia, Efecty, Ecollect) generado en:\n{output_path}")
+            messagebox.showinfo("Éxito", f"Reporte Financiero (Bancolombia, Efecty, Ecollect, Wompi) generado en:\n{output_path}")
 
         except Exception as e:
             logger.exception("Error en el reporte de Convenios")

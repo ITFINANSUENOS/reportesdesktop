@@ -89,6 +89,17 @@ class DataLoader:
             else:
                 filtered_data['CENTROS COSTOS'] = pd.DataFrame(columns=['FACTURA', 'C. Costo'])
 
+            # --- Hoja OPCIONAL de pagos Wompi (mismas columnas que Efecty) ---
+            wompi = self.config.wompi_sheet_name
+            if wompi in dfs:
+                faltan = [c for c in self.config.wompi_columns if c not in dfs[wompi].columns]
+                if faltan:
+                    raise ValueError(f"La hoja '{wompi}' no tiene las columnas: {', '.join(faltan)}. "
+                                     f"Debe tener las mismas columnas que 'PAGOS EFECTY'.")
+                filtered_data[wompi] = dfs[wompi][self.config.wompi_columns].copy()
+            else:
+                filtered_data[wompi] = pd.DataFrame(columns=self.config.wompi_columns)
+
             # --- Hoja OPCIONAL de Informe de Consultas ---
             filtered_data['CONSULTAS'] = ids_from_optional_sheet(
                 dfs, self.config.consultas_sheet_name, self.config.consultas_id_column)
@@ -102,6 +113,7 @@ class DataLoader:
         string_columns = {
             'PAGOS BANCOLOMBIA': ['Referencia 1', 'Referencia 2'], 
             'PAGOS EFECTY': ['Identificación'],
+            'PAGOS WOMPI': ['Identificación'],
             'PAGOS ECOLLECT': ['REFERENCIA 1'],
             'EMPLEADOS ACTUALES': ['vincedula'],
             'AC FS': ['CEDULA_FS', 'FACTURA_FS'],

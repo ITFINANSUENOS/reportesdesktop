@@ -67,6 +67,15 @@ class ConveniosConfig:
     consultas_id_column: str = 'Identificacion Titular'
     nota_consultas: str = 'CEDULA ESTA EN EL INFORME DE CONSULTAS'
 
+    # --- Hoja OPCIONAL de pagos Wompi ---
+    # MOTIVO: se pidió separar los pagos de Wompi en su propia hoja. Tiene las
+    # MISMAS columnas que 'PAGOS EFECTY' y se procesa igual (mismos cruces por
+    # 'Identificación'); sale en una hoja 'Wompi' del reporte. Es OPCIONAL: si
+    # la base no la trae, el reporte sale igual que antes.
+    wompi_sheet_name: str = 'PAGOS WOMPI'
+    wompi_columns: List[str] = field(default_factory=lambda: [
+        'No', 'Identificación', 'Valor', 'N° de Autorización', 'Fecha'])
+
     merge_config: Dict[str, Dict] = field(default_factory=lambda:{
                 'efecty': {
                     'empleados': ('Identificación', 'vincedula'),
@@ -81,6 +90,14 @@ class ConveniosConfig:
                     'ac_arp': ('Referencia 1', 'CEDULA_ARP'),
                     'casa_cobranza': ('FACTURA FINAL', 'FACTURA'),
                     'codeudores': ('Referencia 1', 'DOCUMENTO_CODEUDOR')
+                },
+                # Wompi: misma estructura que Efecty (llave 'Identificación').
+                'wompi': {
+                    'empleados': ('Identificación', 'vincedula'),
+                    'ac_fs': ('Identificación', 'CEDULA_FS'),
+                    'ac_arp': ('Identificación', 'CEDULA_ARP'),
+                    'casa_cobranza': ('FACTURA FINAL', 'FACTURA'),
+                    'codeudores': ('Identificación', 'DOCUMENTO_CODEUDOR')
                 },
                 'ecollect': {
                     'empleados':('REFERENCIA 1','vincedula'),

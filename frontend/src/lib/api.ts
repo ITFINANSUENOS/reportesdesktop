@@ -117,6 +117,7 @@ const mockApi: ReportesApi = {
           Bancolombia: { filas: 95, en_consultas: 7 },
           Efecty: { filas: 109, en_consultas: 2 },
           Ecollect: { filas: 0, en_consultas: 0 },
+          Wompi: { filas: 31, en_consultas: 1 },
         })
       : Promise.resolve({ ok: false, error: "Selecciona el archivo base." }),
   generar_anticipos: (r) =>
